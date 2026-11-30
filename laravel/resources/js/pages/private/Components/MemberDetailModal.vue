@@ -1,5 +1,5 @@
 <template>
-    <Dialog :open="open" @update:open="$emit('update:open', $event)">
+    <Dialog :open="open" @update:open="emit('update:open', $event)">
         <DialogContent
             v-if="member"
             class="w-[calc(100vw-2rem)] sm:max-w-[400px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 shadow-xl overflow-hidden text-[#252A2D]"
@@ -48,10 +48,7 @@
             </div>
 
             <!-- Profile Content -->
-            <div
-                @click="menuOpen = false"
-                class="flex-1 overflow-y-auto px-7 pt-[52px] pb-7"
-            >
+            <div class="flex-1 overflow-y-auto px-7 pt-[52px] pb-7">
                 <!-- Member Identity -->
                 <div class="space-y-1">
                     <h2
@@ -63,14 +60,17 @@
                     <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
                         <p class="text-[13px] text-[#697078] capitalize">
                             {{ member.gender || "Member" }}
+
                             <span v-if="member.age">
                                 · {{ member.age }} yrs
                             </span>
+
                             <span v-if="member.date_of_birth">
                                 · {{ formatBirthdate(member.date_of_birth) }}
                             </span>
                         </p>
 
+                        <!-- Membership Status -->
                         <span
                             :class="[
                                 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border',
@@ -87,6 +87,7 @@
                                         : 'bg-red-500',
                                 ]"
                             />
+
                             {{ member.is_active ? "Active" : "Expired" }}
                         </span>
                     </div>
@@ -94,10 +95,11 @@
 
                 <!-- Primary Actions -->
                 <div class="mt-5 flex items-center gap-2">
+                    <!-- Renew Membership -->
                     <Button
                         type="button"
                         :disabled="isRenewDisabled"
-                        @click="$emit('renew', member.id)"
+                        @click="emit('renew', member.id)"
                         class="flex-1 h-9 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <RefreshCw
@@ -106,6 +108,7 @@
                                 loading ? 'animate-spin' : '',
                             ]"
                         />
+
                         {{ renewButtonLabel }}
                     </Button>
 
@@ -136,6 +139,7 @@
                                 class="cursor-pointer px-3 py-2.5"
                             >
                                 <span>Copy Member ID</span>
+
                                 <Copy
                                     class="ml-auto w-3.5 h-3.5 text-[#879198]"
                                 />
@@ -162,6 +166,15 @@
                     </DropdownMenu>
                 </div>
 
+                <!-- Copy Feedback -->
+                <p
+                    v-if="copiedId"
+                    role="status"
+                    class="mt-2 text-[11px] font-medium text-emerald-600"
+                >
+                    Member ID copied successfully.
+                </p>
+
                 <!-- Membership Dates -->
                 <div
                     class="mt-5 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
@@ -170,6 +183,7 @@
                         <p class="text-[11px] text-[#697078] font-medium">
                             Membership Started
                         </p>
+
                         <p
                             class="mt-1 text-[13px] font-semibold text-[#252A2D] tabular-nums"
                         >
@@ -181,6 +195,7 @@
                         <p class="text-[11px] text-[#697078] font-medium">
                             Membership Expires
                         </p>
+
                         <p
                             class="mt-1 text-[13px] font-semibold tabular-nums"
                             :class="
@@ -204,6 +219,7 @@
                             class="flex items-center gap-3 py-2 rounded-md group"
                         >
                             <Mail class="w-4 h-4 text-[#879198] shrink-0" />
+
                             <span
                                 class="text-[13px] text-[#252A2D] truncate group-hover:underline"
                             >
@@ -218,6 +234,7 @@
                             class="flex items-center gap-3 py-2 rounded-md group"
                         >
                             <Phone class="w-4 h-4 text-[#879198] shrink-0" />
+
                             <span
                                 class="text-[13px] text-[#252A2D] tabular-nums group-hover:underline"
                             >
@@ -234,11 +251,15 @@
                             <HeartPulse
                                 class="w-4 h-4 text-[#879198] shrink-0"
                             />
+
                             <span
                                 class="text-[13px] text-[#252A2D] tabular-nums"
                             >
                                 {{ member.emergency_contact_number }}
-                                <span class="text-[#697078]">· Emergency</span>
+
+                                <span class="text-[#697078]">
+                                    · Emergency
+                                </span>
                             </span>
                         </a>
 
@@ -250,6 +271,7 @@
                             <MapPin
                                 class="w-4 h-4 text-[#879198] shrink-0 mt-0.5"
                             />
+
                             <span
                                 class="text-[13px] text-[#252A2D] leading-relaxed"
                             >
@@ -264,8 +286,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { computed, ref, watch, onBeforeUnmount } from "vue";
 
+// shadcn-vue Dialog
 import {
     Dialog,
     DialogContent,
@@ -274,20 +297,10 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 
+// shadcn-vue Button
 import { Button } from "@/components/ui/button";
 
-import {
-    Phone,
-    HeartPulse,
-    Mail,
-    User,
-    MapPin,
-    MoreHorizontal,
-    ChevronDown,
-    Copy,
-    X,
-    RefreshCw,
-} from "lucide-vue-next";
+// shadcn-vue DropdownMenu
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -296,6 +309,19 @@ import {
     DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
+// Lucide Icons
+import {
+    Phone,
+    HeartPulse,
+    Mail,
+    User,
+    MapPin,
+    ChevronDown,
+    Copy,
+    RefreshCw,
+} from "lucide-vue-next";
+
+// Date formatting composable
 import { useDateFormat } from "@/composables/useDateFormat";
 
 // Props
@@ -304,10 +330,12 @@ const props = defineProps({
         type: Boolean,
         required: true,
     },
+
     member: {
         type: Object,
         default: null,
     },
+
     loading: {
         type: Boolean,
         default: false,
@@ -317,20 +345,17 @@ const props = defineProps({
 // Emits
 const emit = defineEmits(["update:open", "edit", "open-qr", "renew"]);
 
-// Refs
-const topMenuRef = ref(null);
-const actionsMenuRef = ref(null);
-
-const menuOpen = ref(false);
-const actionsOpen = ref(false);
-
+// Local UI State
 const imageFailed = ref(false);
 const copiedId = ref(false);
 
-// Date formatting
+// Clipboard feedback timer
+let copiedTimeout = null;
+
+// Date Formatting
 const { formatBirthdate } = useDateFormat();
 
-// Membership date calculations
+// Membership Date Calculations
 const daysDelta = computed(() => {
     if (!props.member?.membership_end) return null;
 
@@ -348,7 +373,7 @@ const daysDelta = computed(() => {
     );
 });
 
-// Membership expiration
+// Membership Expiration
 const isExpiredDate = computed(() => {
     if (!props.member) return false;
 
@@ -357,14 +382,14 @@ const isExpiredDate = computed(() => {
     return daysDelta.value !== null && daysDelta.value < 0;
 });
 
-// Renewal availability
+// Renewal Availability
 const isRenewDisabled = computed(() => {
     if (!props.member || props.loading) return true;
 
     return Boolean(props.member.is_active || !props.member.can_renew);
 });
 
-// Renewal button label
+// Renewal Button Label
 const renewButtonLabel = computed(() => {
     if (props.loading) return "Renewing...";
 
@@ -375,19 +400,17 @@ const renewButtonLabel = computed(() => {
     return "Renew Membership";
 });
 
-// Close dropdowns
-function closeMenus() {
-    menuOpen.value = false;
-    actionsOpen.value = false;
+// Reset Clipboard Feedback
+function resetCopiedFeedback() {
+    copiedId.value = false;
+
+    if (copiedTimeout !== null) {
+        clearTimeout(copiedTimeout);
+        copiedTimeout = null;
+    }
 }
 
-// Close profile dialog
-function closeProfile() {
-    closeMenus();
-    emit("update:open", false);
-}
-
-// Copy membership number
+// Copy Member ID
 async function copyMemberId() {
     const memberId = props.member?.membership_no;
 
@@ -396,37 +419,20 @@ async function copyMemberId() {
     try {
         await navigator.clipboard.writeText(String(memberId));
 
+        resetCopiedFeedback();
+
         copiedId.value = true;
 
-        setTimeout(() => {
+        copiedTimeout = setTimeout(() => {
             copiedId.value = false;
+            copiedTimeout = null;
         }, 2000);
     } catch (error) {
         console.error("Failed to copy member ID:", error);
     }
 }
 
-// Outside click handler
-function handleOutsideClick(event) {
-    const target = event.target;
-
-    if (menuOpen.value && !topMenuRef.value?.contains(target)) {
-        menuOpen.value = false;
-    }
-
-    if (actionsOpen.value && !actionsMenuRef.value?.contains(target)) {
-        actionsOpen.value = false;
-    }
-}
-
-// Escape key handler
-function handleEscape(event) {
-    if (event.key === "Escape") {
-        closeMenus();
-    }
-}
-
-// Reset image state when member or photo changes
+// Reset Image State When Member or Photo Changes
 watch(
     () => [props.member?.id, props.member?.photo_url],
     () => {
@@ -434,27 +440,29 @@ watch(
     },
 );
 
-// Dialog visibility watcher
+// Reset Clipboard Feedback When Member Changes
+watch(
+    () => props.member?.id,
+    () => {
+        resetCopiedFeedback();
+    },
+);
+
+// Dialog Visibility Watcher
 watch(
     () => props.open,
     (isOpen) => {
         if (!isOpen) {
-            closeMenus();
-            copiedId.value = false;
+            resetCopiedFeedback();
         }
     },
 );
 
-// Lifecycle hooks
-onMounted(() => {
-    document.addEventListener("pointerdown", handleOutsideClick);
-
-    document.addEventListener("keydown", handleEscape);
-});
-
+// Clear Clipboard Timer When Component Unmounts
 onBeforeUnmount(() => {
-    document.removeEventListener("pointerdown", handleOutsideClick);
-
-    document.removeEventListener("keydown", handleEscape);
+    if (copiedTimeout !== null) {
+        clearTimeout(copiedTimeout);
+        copiedTimeout = null;
+    }
 });
 </script>
