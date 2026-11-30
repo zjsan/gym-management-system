@@ -25,37 +25,6 @@
                     {{ member.membership_no }}
                 </span>
 
-                <!-- Top Right Controls -->
-
-                <!-- Top Right Controls -->
-                <div class="absolute top-4 right-4">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger as-child>
-                            <button
-                                type="button"
-                                aria-label="More profile options"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[#697078] hover:bg-white/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#879198]"
-                            >
-                                <MoreHorizontal class="w-[18px] h-[18px]" />
-                            </button>
-                        </DropdownMenuTrigger>
-
-                        <DropdownMenuContent
-                            align="end"
-                            :side-offset="8"
-                            class="w-44 rounded-xl border-[#D9DEDF] p-1 text-[12px] font-medium"
-                        >
-                            <DropdownMenuItem
-                                @select="closeProfile"
-                                class="cursor-pointer px-3 py-2.5"
-                            >
-                                <span>Close Profile</span>
-                                <X class="ml-auto w-3.5 h-3.5 text-[#879198]" />
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-
                 <!-- Centered Overlapping Portrait -->
                 <div
                     class="absolute left-1/2 top-8 -translate-x-1/2 w-[184px] h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
