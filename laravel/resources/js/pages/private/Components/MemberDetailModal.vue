@@ -2,7 +2,7 @@
     <Dialog :open="open" @update:open="emit('update:open', $event)">
         <DialogContent
             v-if="member"
-            class="w-[calc(100vw-2rem)] sm:max-w-[400px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 shadow-xl overflow-hidden text-[#252A2D]"
+            class="w-[calc(100vw-2rem)] sm:max-w-[620px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 shadow-xl overflow-hidden text-[#252A2D]"
         >
             <DialogHeader class="sr-only">
                 <DialogTitle>
@@ -15,19 +15,21 @@
             </DialogHeader>
 
             <!-- Profile Hero -->
+
+            <!-- Profile Hero -->
             <div
-                class="relative h-[184px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
+                class="relative h-[120px] sm:h-[184px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
             >
                 <!-- Membership Number -->
                 <span
-                    class="absolute left-6 top-5 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
+                    class="absolute left-4 sm:left-6 top-4 sm:top-5 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
                 >
                     {{ member.membership_no }}
                 </span>
 
                 <!-- Centered Overlapping Portrait -->
                 <div
-                    class="absolute left-1/2 top-8 -translate-x-1/2 w-[184px] h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
+                    class="absolute left-1/2 top-5 sm:top-8 -translate-x-1/2 w-[112px] h-[112px] sm:w-[184px] sm:h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
                 >
                     <img
                         v-if="member.photo_url && !imageFailed"
@@ -41,14 +43,18 @@
                         v-else
                         class="w-full h-full flex flex-col items-center justify-center text-[#879198] gap-2"
                     >
-                        <User class="w-12 h-12 stroke-[1.25]" />
-                        <span class="text-xs font-medium">No Photo</span>
+                        <User class="w-8 h-8 sm:w-12 sm:h-12 stroke-[1.25]" />
+                        <span class="text-[10px] sm:text-xs font-medium"
+                            >No Photo</span
+                        >
                     </div>
                 </div>
             </div>
 
             <!-- Profile Content -->
-            <div class="flex-1 overflow-y-auto px-7 pt-[52px] pb-7">
+            <div
+                class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 pt-6 sm:pt-[52px] pb-6 sm:pb-7"
+            >
                 <!-- Member Identity -->
                 <div class="space-y-1">
                     <h2
@@ -94,13 +100,13 @@
                 </div>
 
                 <!-- Primary Actions -->
-                <div class="mt-5 flex items-center gap-2">
+                <div class="mt-4 sm:mt-5 flex items-center gap-2">
                     <!-- Renew Membership -->
                     <Button
                         type="button"
                         :disabled="isRenewDisabled"
                         @click="emit('renew', member.id)"
-                        class="flex-1 h-9 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="flex-1 h-9 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         <RefreshCw
                             :class="[
@@ -159,10 +165,8 @@
                 </p>
 
                 <!-- Membership Dates -->
-
-                <!-- Membership Dates -->
                 <div
-                    class="mt-5 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
+                    class="mt-4 sm:mt-5 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
                 >
                     <!-- Membership Started -->
                     <div class="min-w-0 px-3.5 py-3">
@@ -223,7 +227,7 @@
                 </div>
 
                 <!-- Contact Information -->
-                <div class="mt-5 pt-3 border-t border-[#D9DEDF]/80">
+                <div class="mt-4 sm:mt-5 pt-3 border-t border-[#D9DEDF]/80">
                     <div class="space-y-0.5">
                         <!-- Email -->
                         <a
