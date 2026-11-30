@@ -141,81 +141,56 @@
                     </Button>
 
                     <!-- Actions Dropdown -->
-                    <!-- Actions Dropdown -->
-                    <div ref="actionsMenuRef" class="relative shrink-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            @click="
-                                actionsOpen = !actionsOpen;
-                                menuOpen = false;
-                            "
-                            :aria-expanded="actionsOpen"
-                            aria-haspopup="menu"
-                            class="h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2"
-                        >
-                            Actions
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                class="h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2"
+                            >
+                                Actions
 
-                            <ChevronDown
-                                :class="[
-                                    'w-3.5 h-3.5 text-[#879198] transition-transform',
-                                    actionsOpen ? 'rotate-180' : '',
-                                ]"
-                            />
-                        </Button>
+                                <ChevronDown
+                                    class="w-3.5 h-3.5 text-[#879198]"
+                                />
+                            </Button>
+                        </DropdownMenuTrigger>
 
-                        <!-- Actions Menu -->
-                        <div
-                            v-if="actionsOpen"
-                            role="menu"
-                            class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                        <DropdownMenuContent
+                            align="end"
+                            :side-offset="8"
+                            class="w-44 rounded-xl border-[#D9DEDF] p-1 text-[12px] font-medium"
                         >
                             <!-- Copy Member ID -->
-                            <button
-                                type="button"
-                                role="menuitem"
-                                @click="
-                                    actionsOpen = false;
-                                    copyMemberId();
-                                "
-                                class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
+                            <DropdownMenuItem
+                                @select="copyMemberId"
+                                class="cursor-pointer px-3 py-2.5"
                             >
-                                <span>
-                                    {{
-                                        copiedId ? "Copied!" : "Copy Member ID"
-                                    }}
-                                </span>
+                                <span>Copy Member ID</span>
+                                <Copy
+                                    class="ml-auto w-3.5 h-3.5 text-[#879198]"
+                                />
+                            </DropdownMenuItem>
 
-                                <Copy class="w-3.5 h-3.5 text-[#879198]" />
-                            </button>
+                            <DropdownMenuSeparator class="bg-[#D9DEDF]/70" />
 
                             <!-- Edit Member -->
-                            <button
-                                type="button"
-                                role="menuitem"
-                                @click="
-                                    actionsOpen = false;
-                                    emit('edit', member.id);
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4] transition-colors"
+                            <DropdownMenuItem
+                                @select="emit('edit', member.id)"
+                                class="cursor-pointer px-3 py-2.5"
                             >
                                 Edit Member
-                            </button>
+                            </DropdownMenuItem>
 
                             <!-- View QR Code -->
-                            <button
-                                type="button"
-                                role="menuitem"
-                                @click="
-                                    actionsOpen = false;
-                                    emit('open-qr', member.id);
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4] transition-colors"
+                            <DropdownMenuItem
+                                @select="emit('open-qr', member.id)"
+                                class="cursor-pointer px-3 py-2.5"
                             >
                                 View QR Code
-                            </button>
-                        </div>
-                    </div>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
 
                 <!-- Membership Dates -->
