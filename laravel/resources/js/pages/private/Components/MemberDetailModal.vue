@@ -182,7 +182,7 @@
                     class="mt-5 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
                 >
                     <!-- Membership Started -->
-                    <div class="min-w-0 px-3 py-3">
+                    <div class="min-w-0 px-3.5 py-3">
                         <p
                             class="text-[10px] text-[#697078] font-medium mb-1.5"
                         >
@@ -190,14 +190,26 @@
                         </p>
 
                         <p
-                            class="text-[11px] sm:text-xs font-semibold text-[#252A2D] tabular-nums whitespace-nowrap tracking-tight"
+                            class="text-xs font-semibold text-[#252A2D] tabular-nums"
                         >
-                            {{ formatMembershipDate(member.membership_start) }}
+                            {{
+                                formatMembershipDate(member.membership_start)
+                                    .date
+                            }}
+                        </p>
+
+                        <p
+                            class="mt-0.5 text-[11px] text-[#879198] tabular-nums"
+                        >
+                            {{
+                                formatMembershipDate(member.membership_start)
+                                    .time
+                            }}
                         </p>
                     </div>
 
                     <!-- Membership Expires -->
-                    <div class="min-w-0 px-3 py-3">
+                    <div class="min-w-0 px-3.5 py-3">
                         <p
                             class="text-[10px] text-[#697078] font-medium mb-1.5"
                         >
@@ -205,14 +217,24 @@
                         </p>
 
                         <p
-                            class="text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap tracking-tight"
+                            class="text-xs font-semibold tabular-nums"
                             :class="
                                 isExpiredDate
                                     ? 'text-red-600'
                                     : 'text-[#252A2D]'
                             "
                         >
-                            {{ formatMembershipDate(member.membership_end) }}
+                            {{
+                                formatMembershipDate(member.membership_end).date
+                            }}
+                        </p>
+
+                        <p
+                            class="mt-0.5 text-[11px] text-[#879198] tabular-nums"
+                        >
+                            {{
+                                formatMembershipDate(member.membership_end).time
+                            }}
                         </p>
                     </div>
                 </div>
@@ -383,24 +405,27 @@ const daysDelta = computed(() => {
 
 // Format Membership Dates
 function formatMembershipDate(date) {
-    if (!date) return "—";
+    if (!date) return { date: "—", time: "" };
 
-    const parsedDate = new Date(date);
+    const parts = String(date).split(" - ");
 
-    if (Number.isNaN(parsedDate.getTime())) return "—";
+    const datePart = parts[0]?.trim();
+    const timePart = parts[1]?.trim() || "";
 
-    const parts = new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-    }).formatToParts(parsedDate);
+    const parsedDate = new Date(datePart);
 
-    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    if (Number.isNaN(parsedDate.getTime())) {
+        return { date: "—", time: "" };
+    }
 
-    return `${get("month")} ${get("day")}, ${get("year")} · ${get("hour")}:${get("minute")} ${get("dayPeriod")}`;
+    return {
+        date: new Intl.DateTimeFormat("en-US", {
+            month: "short",
+            day: "2-digit",
+            year: "numeric",
+        }).format(parsedDate),
+        time: timePart,
+    };
 }
 
 // Membership Expiration
