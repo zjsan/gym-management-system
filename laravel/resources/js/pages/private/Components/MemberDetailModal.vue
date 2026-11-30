@@ -149,15 +149,14 @@
 
                             <!-- Edit Member -->
                             <DropdownMenuItem
-                                @select="emit('edit', member.id)"
+                                @select="closeAndEmit('edit')"
                                 class="cursor-pointer px-3 py-2.5"
                             >
                                 Edit Member
                             </DropdownMenuItem>
 
-                            <!-- View QR Code -->
                             <DropdownMenuItem
-                                @select="emit('open-qr', member.id)"
+                                @select="closeAndEmit('open-qr')"
                                 class="cursor-pointer px-3 py-2.5"
                             >
                                 View QR Code
@@ -485,6 +484,12 @@ async function copyMemberId() {
     } catch (error) {
         console.error("Failed to copy member ID:", error);
     }
+}
+
+// Close detail modal before opening another modal
+function closeAndEmit(eventName) {
+    emit("update:open", false);
+    emit(eventName, props.member.id);
 }
 
 // Reset Image State When Member or Photo Changes
