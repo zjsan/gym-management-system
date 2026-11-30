@@ -6,9 +6,11 @@ import { DropdownMenuSubContent, useForwardPropsEmits } from "reka-ui";
 const props = defineProps({
   forceMount: { type: Boolean, required: false },
   loop: { type: Boolean, required: false },
+  spaceExtendsTypeahead: { type: Boolean, required: false },
   memoDependencies: { type: Array, required: false },
   sideOffset: { type: Number, required: false },
   sideFlip: { type: Boolean, required: false },
+  fallbackAxisSideDirection: { type: String, required: false },
   alignOffset: { type: Number, required: false },
   alignFlip: { type: Boolean, required: false },
   avoidCollisions: { type: Boolean, required: false },

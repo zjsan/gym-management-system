@@ -6,6 +6,7 @@ const props = defineProps({
   open: { type: Boolean, required: false },
   dir: { type: String, required: false },
   modal: { type: Boolean, required: false },
+  unmountOnHide: { type: Boolean, required: false },
 });
 const emits = defineEmits(["update:open"]);
 

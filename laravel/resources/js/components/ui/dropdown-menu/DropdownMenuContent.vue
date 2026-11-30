@@ -12,10 +12,12 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps({
   forceMount: { type: Boolean, required: false },
   loop: { type: Boolean, required: false },
+  spaceExtendsTypeahead: { type: Boolean, required: false },
   memoDependencies: { type: Array, required: false },
   side: { type: null, required: false },
   sideOffset: { type: Number, required: false, default: 4 },
   sideFlip: { type: Boolean, required: false },
+  fallbackAxisSideDirection: { type: String, required: false },
   align: { type: null, required: false },
   alignOffset: { type: Number, required: false },
   alignFlip: { type: Boolean, required: false },

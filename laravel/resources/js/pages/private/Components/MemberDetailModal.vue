@@ -26,38 +26,34 @@
                 </span>
 
                 <!-- Top Right Controls -->
-                <!-- Top Right Controls -->
-                <div ref="topMenuRef" class="absolute top-4 right-4">
-                    <button
-                        type="button"
-                        @click="
-                            menuOpen = !menuOpen;
-                            actionsOpen = false;
-                        "
-                        aria-label="More profile options"
-                        :aria-expanded="menuOpen"
-                        aria-haspopup="menu"
-                        class="flex items-center justify-center w-8 h-8 rounded-lg text-[#697078] hover:bg-white/80 transition-colors"
-                    >
-                        <MoreHorizontal class="w-[18px] h-[18px]" />
-                    </button>
 
-                    <!-- Top Options Dropdown -->
-                    <div
-                        v-if="menuOpen"
-                        role="menu"
-                        class="absolute right-0 top-10 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
-                    >
-                        <button
-                            type="button"
-                            role="menuitem"
-                            @click="closeProfile"
-                            class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
+                <!-- Top Right Controls -->
+                <div class="absolute top-4 right-4">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <button
+                                type="button"
+                                aria-label="More profile options"
+                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[#697078] hover:bg-white/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#879198]"
+                            >
+                                <MoreHorizontal class="w-[18px] h-[18px]" />
+                            </button>
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent
+                            align="end"
+                            :side-offset="8"
+                            class="w-44 rounded-xl border-[#D9DEDF] p-1 text-[12px] font-medium"
                         >
-                            <span>Close Profile</span>
-                            <X class="w-3.5 h-3.5 text-[#879198]" />
-                        </button>
-                    </div>
+                            <DropdownMenuItem
+                                @select="closeProfile"
+                                class="cursor-pointer px-3 py-2.5"
+                            >
+                                <span>Close Profile</span>
+                                <X class="ml-auto w-3.5 h-3.5 text-[#879198]" />
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
 
                 <!-- Centered Overlapping Portrait -->
@@ -348,6 +344,13 @@ import {
     X,
     RefreshCw,
 } from "lucide-vue-next";
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 import { useDateFormat } from "@/composables/useDateFormat";
 
