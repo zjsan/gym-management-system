@@ -52,32 +52,63 @@
                 </div>
 
                 <!-- Top Options Dropdown -->
-                <div
-                    v-if="menuOpen"
-                    class="absolute right-12 top-12 z-30 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
-                >
-                    <button
+                <div ref="actionsMenuRef" class="relative shrink-0">
+                    <Button
                         type="button"
-                        @click="copyMemberId"
-                        class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
-                    >
-                        <span>{{
-                            copiedId ? "Copied ID" : "Copy Member ID"
-                        }}</span>
-                        <Copy class="w-3.5 h-3.5 text-[#879198]" />
-                    </button>
-
-                    <button
-                        type="button"
+                        variant="outline"
                         @click="
+                            actionsOpen = !actionsOpen;
                             menuOpen = false;
-                            $emit('update:open', false);
                         "
-                        class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
+                        :aria-expanded="actionsOpen"
+                        class="..."
                     >
-                        <span>Close Profile</span>
-                        <X class="w-3.5 h-3.5 text-[#879198]" />
-                    </button>
+                        Actions
+                        <ChevronDown
+                            :class="[
+                                'w-3.5 h-3.5 text-[#879198] transition-transform',
+                                actionsOpen ? 'rotate-180' : '',
+                            ]"
+                        />
+                    </Button>
+
+                    <div
+                        v-if="actionsOpen"
+                        class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                    >
+                        <button
+                            type="button"
+                            @click="
+                                actionsOpen = false;
+                                copyMemberId();
+                            "
+                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                        >
+                            Copy Member ID
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="
+                                actionsOpen = false;
+                                emit('edit', member.id);
+                            "
+                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                        >
+                            Edit Member
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="
+                                actionsOpen = false;
+                                emit('open-qr', member.id);
+                            "
+                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                        >
+                            View QR Code
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Centered Overlapping Portrait -->
