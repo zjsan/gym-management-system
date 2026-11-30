@@ -151,7 +151,7 @@
                 </div>
 
                 <!-- Membership Details and Actions -->
-                <div class="w-full sm:w-[220px] shrink-0 flex flex-col gap-4">
+                <div class="w-full sm:w-[220px] shrink-0 flex flex-col gap-3">
                     <!-- Membership Number -->
                     <div
                         class="flex items-center justify-between gap-3 rounded-lg border border-[#D9DEDF] bg-white px-3.5 py-3"
@@ -188,7 +188,7 @@
                     </div>
 
                     <!-- Staff Actions -->
-                    <div class="flex flex-col gap-2.5 mt-auto">
+                    <div class="flex flex-col gap-3">
                         <Button
                             type="button"
                             @click="emit('print')"
