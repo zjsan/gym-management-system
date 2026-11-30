@@ -484,4 +484,11 @@ watch(
         }
     },
 );
+
+watch(
+    () => [props.member?.id, props.member?.photo_url],
+    () => {
+        imageFailed.value = false;
+    },
+);
 </script>
