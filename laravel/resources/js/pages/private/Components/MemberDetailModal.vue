@@ -16,7 +16,7 @@
 
             <!-- Profile Hero -->
             <div
-                class="relative h-[206px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
+                class="relative h-[184px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
             >
                 <!-- Membership Number -->
                 <span
@@ -43,75 +43,86 @@
                         <MoreHorizontal class="w-[18px] h-[18px]" />
                     </button>
 
+                    <!-- Top Options Dropdown -->
                     <div
                         v-if="menuOpen"
+                        role="menu"
                         class="absolute right-0 top-10 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
                     >
-                        <!-- Dropdown items -->
-                        <div ref="actionsMenuRef" class="relative shrink-0">
-                            <Button
+                        <button
+                            type="button"
+                            role="menuitem"
+                            @click="closeProfile"
+                            class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
+                        >
+                            <span>Close Profile</span>
+                            <X class="w-3.5 h-3.5 text-[#879198]" />
+                        </button>
+                    </div>
+                    <!-- Dropdown items -->
+                    <div ref="actionsMenuRef" class="relative shrink-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="
+                                actionsOpen = !actionsOpen;
+                                menuOpen = false;
+                            "
+                            :aria-expanded="actionsOpen"
+                            class="..."
+                        >
+                            Actions
+                            <ChevronDown
+                                :class="[
+                                    'w-3.5 h-3.5 text-[#879198] transition-transform',
+                                    actionsOpen ? 'rotate-180' : '',
+                                ]"
+                            />
+                        </Button>
+
+                        <div
+                            v-if="actionsOpen"
+                            class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                        >
+                            <button
                                 type="button"
-                                variant="outline"
                                 @click="
-                                    actionsOpen = !actionsOpen;
-                                    menuOpen = false;
+                                    actionsOpen = false;
+                                    copyMemberId();
                                 "
-                                :aria-expanded="actionsOpen"
-                                class="..."
+                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
                             >
-                                Actions
-                                <ChevronDown
-                                    :class="[
-                                        'w-3.5 h-3.5 text-[#879198] transition-transform',
-                                        actionsOpen ? 'rotate-180' : '',
-                                    ]"
-                                />
-                            </Button>
+                                Copy Member ID
+                            </button>
 
-                            <div
-                                v-if="actionsOpen"
-                                class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                            <button
+                                type="button"
+                                @click="
+                                    actionsOpen = false;
+                                    emit('edit', member.id);
+                                "
+                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
                             >
-                                <button
-                                    type="button"
-                                    @click="
-                                        actionsOpen = false;
-                                        copyMemberId();
-                                    "
-                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                                >
-                                    Copy Member ID
-                                </button>
+                                Edit Member
+                            </button>
 
-                                <button
-                                    type="button"
-                                    @click="
-                                        actionsOpen = false;
-                                        emit('edit', member.id);
-                                    "
-                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                                >
-                                    Edit Member
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="
-                                        actionsOpen = false;
-                                        emit('open-qr', member.id);
-                                    "
-                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                                >
-                                    View QR Code
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                @click="
+                                    actionsOpen = false;
+                                    emit('open-qr', member.id);
+                                "
+                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                            >
+                                View QR Code
+                            </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Centered Overlapping Portrait -->
                 <div
-                    class="absolute left-1/2 top-10 -translate-x-1/2 w-[200px] h-[200px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
+                    class="absolute left-1/2 top-8 -translate-x-1/2 w-[184px] h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
                 >
                     <img
                         v-if="member.photo_url && !imageFailed"
@@ -134,7 +145,7 @@
             <!-- Profile Content -->
             <div
                 @click="menuOpen = false"
-                class="flex-1 overflow-y-auto px-8 pt-[64px] pb-7"
+                class="flex-1 overflow-y-auto px-7 pt-[52px] pb-7"
             >
                 <!-- Member Identity -->
                 <div class="space-y-1">
@@ -159,7 +170,7 @@
                             :class="[
                                 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border',
                                 member.is_active
-                                    ? 'bg-[#F5F5F4] text-[#4B5560] border-[#D9DEDF]'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                                     : 'bg-red-50 text-red-600 border-red-100',
                             ]"
                         >
@@ -316,25 +327,30 @@
 
 <script setup>
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
+
 import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
+
 import {
     Phone,
     HeartPulse,
     Mail,
     User,
     MapPin,
-    Pencil,
-    QrCode,
+    MoreHorizontal,
+    ChevronDown,
+    Copy,
+    X,
     RefreshCw,
 } from "lucide-vue-next";
+
 import { useDateFormat } from "@/composables/useDateFormat";
 
 const topMenuRef = ref(null);
@@ -342,6 +358,12 @@ const actionsMenuRef = ref(null);
 
 const menuOpen = ref(false);
 const actionsOpen = ref(false);
+
+// Image fallback state
+const imageFailed = ref(false);
+
+// Clipboard feedback state
+const copiedId = ref(false);
 
 const props = defineProps({
     open: {
@@ -359,6 +381,34 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:open", "edit", "open-qr", "renew"]);
+
+function closeMenus() {
+    menuOpen.value = false;
+    actionsOpen.value = false;
+}
+
+function closeProfile() {
+    closeMenus();
+    emit("update:open", false);
+}
+
+async function copyMemberId() {
+    const memberId = props.member?.membership_no;
+
+    if (!memberId) return;
+
+    try {
+        await navigator.clipboard.writeText(String(memberId));
+
+        copiedId.value = true;
+
+        setTimeout(() => {
+            copiedId.value = false;
+        }, 2000);
+    } catch (error) {
+        console.error("Failed to copy member ID:", error);
+    }
+}
 
 const daysDelta = computed(() => {
     if (!props.member?.membership_end) return null;
@@ -429,8 +479,10 @@ watch(
     () => props.open,
     (isOpen) => {
         if (!isOpen) {
-            menuOpen.value = false;
-            actionsOpen.value = false;
+            closeMenus();
+            copiedId.value = false;
+        } else {
+            imageFailed.value = false;
         }
     },
 );
