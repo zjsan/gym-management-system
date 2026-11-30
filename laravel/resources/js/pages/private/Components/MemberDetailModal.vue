@@ -351,18 +351,7 @@ import {
 
 import { useDateFormat } from "@/composables/useDateFormat";
 
-const topMenuRef = ref(null);
-const actionsMenuRef = ref(null);
-
-const menuOpen = ref(false);
-const actionsOpen = ref(false);
-
-// Image fallback state
-const imageFailed = ref(false);
-
-// Clipboard feedback state
-const copiedId = ref(false);
-
+// Props
 const props = defineProps({
     open: {
         type: Boolean,
@@ -378,18 +367,80 @@ const props = defineProps({
     },
 });
 
+// Emits
 const emit = defineEmits(["update:open", "edit", "open-qr", "renew"]);
 
+// Refs
+const topMenuRef = ref(null);
+const actionsMenuRef = ref(null);
+
+const menuOpen = ref(false);
+const actionsOpen = ref(false);
+
+const imageFailed = ref(false);
+const copiedId = ref(false);
+
+// Date formatting
+const { formatBirthdate } = useDateFormat();
+
+// Membership date calculations
+const daysDelta = computed(() => {
+    if (!props.member?.membership_end) return null;
+
+    const end = new Date(props.member.membership_end);
+
+    if (Number.isNaN(end.getTime())) return null;
+
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+
+    return Math.round(
+        (end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+    );
+});
+
+// Membership expiration
+const isExpiredDate = computed(() => {
+    if (!props.member) return false;
+
+    if (!props.member.is_active) return true;
+
+    return daysDelta.value !== null && daysDelta.value < 0;
+});
+
+// Renewal availability
+const isRenewDisabled = computed(() => {
+    if (!props.member || props.loading) return true;
+
+    return Boolean(props.member.is_active || !props.member.can_renew);
+});
+
+// Renewal button label
+const renewButtonLabel = computed(() => {
+    if (props.loading) return "Renewing...";
+
+    if (props.member?.is_active) {
+        return "Membership Active";
+    }
+
+    return "Renew Membership";
+});
+
+// Close dropdowns
 function closeMenus() {
     menuOpen.value = false;
     actionsOpen.value = false;
 }
 
+// Close profile dialog
 function closeProfile() {
     closeMenus();
     emit("update:open", false);
 }
 
+// Copy membership number
 async function copyMemberId() {
     const memberId = props.member?.membership_no;
 
@@ -408,39 +459,7 @@ async function copyMemberId() {
     }
 }
 
-const daysDelta = computed(() => {
-    if (!props.member?.membership_end) return null;
-    const end = new Date(props.member.membership_end);
-    if (Number.isNaN(end.getTime())) return null;
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    end.setHours(0, 0, 0, 0);
-
-    return Math.round(
-        (end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
-    );
-});
-
-const { formatBirthdate } = useDateFormat();
-
-const isExpiredDate = computed(() => {
-    if (!props.member) return false;
-    if (!props.member.is_active) return true;
-    return daysDelta.value !== null && daysDelta.value < 0;
-});
-
-const isRenewDisabled = computed(() => {
-    if (!props.member || props.loading) return true;
-    return Boolean(props.member.is_active || !props.member.can_renew);
-});
-
-const renewButtonLabel = computed(() => {
-    if (props.loading) return "Renewing...";
-    if (props.member?.is_active) return "Membership Active";
-    return "Renew Membership";
-});
-
+// Outside click handler
 function handleOutsideClick(event) {
     const target = event.target;
 
@@ -453,13 +472,33 @@ function handleOutsideClick(event) {
     }
 }
 
+// Escape key handler
 function handleEscape(event) {
     if (event.key === "Escape") {
-        menuOpen.value = false;
-        actionsOpen.value = false;
+        closeMenus();
     }
 }
 
+// Reset image state when member or photo changes
+watch(
+    () => [props.member?.id, props.member?.photo_url],
+    () => {
+        imageFailed.value = false;
+    },
+);
+
+// Dialog visibility watcher
+watch(
+    () => props.open,
+    (isOpen) => {
+        if (!isOpen) {
+            closeMenus();
+            copiedId.value = false;
+        }
+    },
+);
+
+// Lifecycle hooks
 onMounted(() => {
     document.addEventListener("pointerdown", handleOutsideClick);
 
@@ -471,23 +510,4 @@ onBeforeUnmount(() => {
 
     document.removeEventListener("keydown", handleEscape);
 });
-
-// Close dropdowns when the dialog closes
-watch(
-    () => props.open,
-    (isOpen) => {
-        if (!isOpen) {
-            closeMenus();
-
-            copiedId.value = false;
-        }
-    },
-);
-
-watch(
-    () => [props.member?.id, props.member?.photo_url],
-    () => {
-        imageFailed.value = false;
-    },
-);
 </script>
