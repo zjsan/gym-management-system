@@ -113,6 +113,8 @@
                     </Button>
 
                     <!-- Actions Dropdown -->
+
+                    <!-- Actions Dropdown -->
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <Button
@@ -133,7 +135,6 @@
                             :side-offset="8"
                             class="w-44 rounded-xl border-[#D9DEDF] p-1 text-[12px] font-medium"
                         >
-                            <!-- Copy Member ID -->
                             <DropdownMenuItem
                                 @select="copyMemberId"
                                 class="cursor-pointer px-3 py-2.5"
@@ -143,23 +144,6 @@
                                 <Copy
                                     class="ml-auto w-3.5 h-3.5 text-[#879198]"
                                 />
-                            </DropdownMenuItem>
-
-                            <DropdownMenuSeparator class="bg-[#D9DEDF]/70" />
-
-                            <!-- Edit Member -->
-                            <DropdownMenuItem
-                                @select="closeAndEmit('edit')"
-                                class="cursor-pointer px-3 py-2.5"
-                            >
-                                Edit Member
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                                @select="closeAndEmit('open-qr')"
-                                class="cursor-pointer px-3 py-2.5"
-                            >
-                                View QR Code
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -484,12 +468,6 @@ async function copyMemberId() {
     } catch (error) {
         console.error("Failed to copy member ID:", error);
     }
-}
-
-// Close detail modal before opening another modal
-function closeAndEmit(eventName) {
-    emit("update:open", false);
-    emit(eventName, props.member.id);
 }
 
 // Reset Image State When Member or Photo Changes
