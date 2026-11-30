@@ -2,7 +2,7 @@
     <Dialog :open="open" @update:open="emit('update:open', $event)">
         <DialogContent
             v-if="member"
-            class="w-[calc(100vw-2rem)] sm:max-w-[620px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 shadow-xl overflow-hidden text-[#252A2D]"
+            class="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-[620px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 shadow-xl overflow-hidden text-[#252A2D]"
         >
             <DialogHeader class="sr-only">
                 <DialogTitle>
@@ -15,7 +15,6 @@
             </DialogHeader>
 
             <!-- Profile Hero -->
-
             <!-- Profile Hero -->
             <div
                 class="relative h-[120px] sm:h-[184px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
@@ -44,9 +43,9 @@
                         class="w-full h-full flex flex-col items-center justify-center text-[#879198] gap-2"
                     >
                         <User class="w-8 h-8 sm:w-12 sm:h-12 stroke-[1.25]" />
-                        <span class="text-[10px] sm:text-xs font-medium"
-                            >No Photo</span
-                        >
+                        <span class="text-[10px] sm:text-xs font-medium">
+                            No Photo
+                        </span>
                     </div>
                 </div>
             </div>
@@ -169,7 +168,7 @@
                     class="mt-4 sm:mt-5 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
                 >
                     <!-- Membership Started -->
-                    <div class="min-w-0 px-3.5 py-3">
+                    <div class="min-w-0 px-3 py-3 sm:px-3.5">
                         <p
                             class="text-[10px] text-[#697078] font-medium mb-1.5"
                         >
@@ -177,7 +176,7 @@
                         </p>
 
                         <p
-                            class="text-xs font-semibold text-[#252A2D] tabular-nums"
+                            class="text-[11px] sm:text-xs font-semibold text-[#252A2D] tabular-nums"
                         >
                             {{
                                 formatMembershipDate(member.membership_start)
@@ -186,7 +185,7 @@
                         </p>
 
                         <p
-                            class="mt-0.5 text-[11px] text-[#879198] tabular-nums"
+                            class="mt-0.5 text-[10px] sm:text-[11px] text-[#879198] tabular-nums"
                         >
                             {{
                                 formatMembershipDate(member.membership_start)
@@ -196,7 +195,7 @@
                     </div>
 
                     <!-- Membership Expires -->
-                    <div class="min-w-0 px-3.5 py-3">
+                    <div class="min-w-0 px-3 py-3 sm:px-3.5">
                         <p
                             class="text-[10px] text-[#697078] font-medium mb-1.5"
                         >
@@ -204,7 +203,7 @@
                         </p>
 
                         <p
-                            class="text-xs font-semibold tabular-nums"
+                            class="text-[11px] sm:text-xs font-semibold text-[#252A2D] tabular-nums"
                             :class="
                                 isExpiredDate
                                     ? 'text-red-600'
