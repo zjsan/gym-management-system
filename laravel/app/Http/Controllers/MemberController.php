@@ -313,6 +313,13 @@ class MemberController extends Controller
 
    public function adjustDays(Request $request, Member $member): JsonResponse
     {
+        //if member is expired, don't allow the days to be adjusted
+        if(!$member->getIsActiveAttribute()){
+            return response()->json([
+                    'error' => 'Adjustment is lock. Days can not be adjusted until the membership is renewed.'
+            ], 422);
+        }   
+
         $request->validate([
             'days' => 'required|integer'
         ]);

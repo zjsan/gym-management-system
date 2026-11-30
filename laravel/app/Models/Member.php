@@ -116,7 +116,7 @@ class Member extends Model
     /**
      * Real-time computed active status based on calendar date.
      */
-    public function getIsActiveAttribute($value): bool
+    public function getIsActiveAttribute(): bool
     {
 
         // Calendar Date Expiration Guard
