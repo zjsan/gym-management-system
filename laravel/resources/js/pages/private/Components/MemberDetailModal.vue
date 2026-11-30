@@ -478,9 +478,8 @@ watch(
     (isOpen) => {
         if (!isOpen) {
             closeMenus();
+
             copiedId.value = false;
-        } else {
-            imageFailed.value = false;
         }
     },
 );
