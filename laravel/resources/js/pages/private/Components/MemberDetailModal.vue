@@ -26,10 +26,8 @@
                 </span>
 
                 <!-- Top Right Controls -->
-                <div
-                    ref="topMenuRef"
-                    class="absolute top-4 right-4 flex items-center gap-1"
-                >
+                <!-- Top Right Controls -->
+                <div ref="topMenuRef" class="absolute top-4 right-4">
                     <button
                         type="button"
                         @click="
@@ -38,7 +36,8 @@
                         "
                         aria-label="More profile options"
                         :aria-expanded="menuOpen"
-                        class="..."
+                        aria-haspopup="menu"
+                        class="flex items-center justify-center w-8 h-8 rounded-lg text-[#697078] hover:bg-white/80 transition-colors"
                     >
                         <MoreHorizontal class="w-[18px] h-[18px]" />
                     </button>
@@ -58,65 +57,6 @@
                             <span>Close Profile</span>
                             <X class="w-3.5 h-3.5 text-[#879198]" />
                         </button>
-                    </div>
-                    <!-- Dropdown items -->
-                    <div ref="actionsMenuRef" class="relative shrink-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            @click="
-                                actionsOpen = !actionsOpen;
-                                menuOpen = false;
-                            "
-                            :aria-expanded="actionsOpen"
-                            class="..."
-                        >
-                            Actions
-                            <ChevronDown
-                                :class="[
-                                    'w-3.5 h-3.5 text-[#879198] transition-transform',
-                                    actionsOpen ? 'rotate-180' : '',
-                                ]"
-                            />
-                        </Button>
-
-                        <div
-                            v-if="actionsOpen"
-                            class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
-                        >
-                            <button
-                                type="button"
-                                @click="
-                                    actionsOpen = false;
-                                    copyMemberId();
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                            >
-                                Copy Member ID
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="
-                                    actionsOpen = false;
-                                    emit('edit', member.id);
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                            >
-                                Edit Member
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="
-                                    actionsOpen = false;
-                                    emit('open-qr', member.id);
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                            >
-                                View QR Code
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -205,15 +145,21 @@
                     </Button>
 
                     <!-- Actions Dropdown -->
-                    <div class="relative shrink-0">
+                    <!-- Actions Dropdown -->
+                    <div ref="actionsMenuRef" class="relative shrink-0">
                         <Button
                             type="button"
                             variant="outline"
-                            @click="actionsOpen = !actionsOpen"
+                            @click="
+                                actionsOpen = !actionsOpen;
+                                menuOpen = false;
+                            "
                             :aria-expanded="actionsOpen"
+                            aria-haspopup="menu"
                             class="h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-[12px] font-medium shadow-none gap-2"
                         >
                             Actions
+
                             <ChevronDown
                                 :class="[
                                     'w-3.5 h-3.5 text-[#879198] transition-transform',
@@ -221,6 +167,58 @@
                                 ]"
                             />
                         </Button>
+
+                        <!-- Actions Menu -->
+                        <div
+                            v-if="actionsOpen"
+                            role="menu"
+                            class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                        >
+                            <!-- Copy Member ID -->
+                            <button
+                                type="button"
+                                role="menuitem"
+                                @click="
+                                    actionsOpen = false;
+                                    copyMemberId();
+                                "
+                                class="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-[#F5F5F4] transition-colors"
+                            >
+                                <span>
+                                    {{
+                                        copiedId ? "Copied!" : "Copy Member ID"
+                                    }}
+                                </span>
+
+                                <Copy class="w-3.5 h-3.5 text-[#879198]" />
+                            </button>
+
+                            <!-- Edit Member -->
+                            <button
+                                type="button"
+                                role="menuitem"
+                                @click="
+                                    actionsOpen = false;
+                                    emit('edit', member.id);
+                                "
+                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4] transition-colors"
+                            >
+                                Edit Member
+                            </button>
+
+                            <!-- View QR Code -->
+                            <button
+                                type="button"
+                                role="menuitem"
+                                @click="
+                                    actionsOpen = false;
+                                    emit('open-qr', member.id);
+                                "
+                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4] transition-colors"
+                            >
+                                View QR Code
+                            </button>
+                        </div>
                     </div>
                 </div>
 
