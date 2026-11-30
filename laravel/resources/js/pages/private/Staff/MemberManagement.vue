@@ -607,8 +607,6 @@
             v-model:open="isDetailModalOpen"
             :member="selectedMember"
             :loading="memberStore.loading"
-            @edit="openEditModal"
-            @open-qr="openQrModal"
             @renew="handleDetailRenew"
         />
 
