@@ -48,66 +48,64 @@
                         class="absolute right-0 top-10 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
                     >
                         <!-- Dropdown items -->
-                    </div>
-                </div>
+                        <div ref="actionsMenuRef" class="relative shrink-0">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                @click="
+                                    actionsOpen = !actionsOpen;
+                                    menuOpen = false;
+                                "
+                                :aria-expanded="actionsOpen"
+                                class="..."
+                            >
+                                Actions
+                                <ChevronDown
+                                    :class="[
+                                        'w-3.5 h-3.5 text-[#879198] transition-transform',
+                                        actionsOpen ? 'rotate-180' : '',
+                                    ]"
+                                />
+                            </Button>
 
-                <!-- Top Options Dropdown -->
-                <div ref="actionsMenuRef" class="relative shrink-0">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        @click="
-                            actionsOpen = !actionsOpen;
-                            menuOpen = false;
-                        "
-                        :aria-expanded="actionsOpen"
-                        class="..."
-                    >
-                        Actions
-                        <ChevronDown
-                            :class="[
-                                'w-3.5 h-3.5 text-[#879198] transition-transform',
-                                actionsOpen ? 'rotate-180' : '',
-                            ]"
-                        />
-                    </Button>
+                            <div
+                                v-if="actionsOpen"
+                                class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                            >
+                                <button
+                                    type="button"
+                                    @click="
+                                        actionsOpen = false;
+                                        copyMemberId();
+                                    "
+                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                                >
+                                    Copy Member ID
+                                </button>
 
-                    <div
-                        v-if="actionsOpen"
-                        class="absolute right-0 top-11 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
-                    >
-                        <button
-                            type="button"
-                            @click="
-                                actionsOpen = false;
-                                copyMemberId();
-                            "
-                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                        >
-                            Copy Member ID
-                        </button>
+                                <button
+                                    type="button"
+                                    @click="
+                                        actionsOpen = false;
+                                        emit('edit', member.id);
+                                    "
+                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                                >
+                                    Edit Member
+                                </button>
 
-                        <button
-                            type="button"
-                            @click="
-                                actionsOpen = false;
-                                emit('edit', member.id);
-                            "
-                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                        >
-                            Edit Member
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="
-                                actionsOpen = false;
-                                emit('open-qr', member.id);
-                            "
-                            class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                        >
-                            View QR Code
-                        </button>
+                                <button
+                                    type="button"
+                                    @click="
+                                        actionsOpen = false;
+                                        emit('open-qr', member.id);
+                                    "
+                                    class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
+                                >
+                                    View QR Code
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -212,34 +210,6 @@
                                 ]"
                             />
                         </Button>
-
-                        <div
-                            v-if="actionsOpen"
-                            class="absolute right-0 top-11 z-30 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
-                        >
-                            <button
-                                type="button"
-                                @click="
-                                    actionsOpen = false;
-                                    copyMemberId();
-                                "
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4]"
-                            >
-                                Copy Member ID
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="
-                                    actionsOpen = false;
-                                    $emit('renew', member.id);
-                                "
-                                :disabled="isRenewDisabled"
-                                class="w-full px-3 py-2.5 text-left hover:bg-[#F5F5F4] disabled:opacity-50"
-                            >
-                                Renew Membership
-                            </button>
-                        </div>
                     </div>
                 </div>
 
