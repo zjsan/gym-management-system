@@ -423,9 +423,40 @@ const renewButtonLabel = computed(() => {
     return "Renew Membership";
 });
 
+function handleOutsideClick(event) {
+    const target = event.target;
+
+    if (menuOpen.value && !topMenuRef.value?.contains(target)) {
+        menuOpen.value = false;
+    }
+
+    if (actionsOpen.value && !actionsMenuRef.value?.contains(target)) {
+        actionsOpen.value = false;
+    }
+}
+
+function handleEscape(event) {
+    if (event.key === "Escape") {
+        menuOpen.value = false;
+        actionsOpen.value = false;
+    }
+}
+
+onMounted(() => {
+    document.addEventListener("pointerdown", handleOutsideClick);
+
+    document.addEventListener("keydown", handleEscape);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener("pointerdown", handleOutsideClick);
+
+    document.removeEventListener("keydown", handleEscape);
+});
+
 // Close dropdowns when the dialog closes
 watch(
-    () => open.value,
+    () => props.open,
     (isOpen) => {
         if (!isOpen) {
             menuOpen.value = false;
