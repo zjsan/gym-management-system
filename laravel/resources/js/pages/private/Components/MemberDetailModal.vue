@@ -26,15 +26,29 @@
                 </span>
 
                 <!-- Top Right Controls -->
-                <div class="absolute top-4 right-4 flex items-center gap-1">
+                <div
+                    ref="topMenuRef"
+                    class="absolute top-4 right-4 flex items-center gap-1"
+                >
                     <button
                         type="button"
-                        @click="menuOpen = !menuOpen"
+                        @click="
+                            menuOpen = !menuOpen;
+                            actionsOpen = false;
+                        "
                         aria-label="More profile options"
-                        class="w-8 h-8 rounded-lg flex items-center justify-center text-[#697078] hover:text-[#252A2D] hover:bg-white/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#252A2D]/20"
+                        :aria-expanded="menuOpen"
+                        class="..."
                     >
                         <MoreHorizontal class="w-[18px] h-[18px]" />
                     </button>
+
+                    <div
+                        v-if="menuOpen"
+                        class="absolute right-0 top-10 z-50 w-44 rounded-xl bg-white border border-[#D9DEDF] shadow-lg py-1 text-[12px] font-medium"
+                    >
+                        <!-- Dropdown items -->
+                    </div>
                 </div>
 
                 <!-- Top Options Dropdown -->
@@ -300,7 +314,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import {
     Dialog,
     DialogContent,
@@ -321,6 +335,9 @@ import {
     RefreshCw,
 } from "lucide-vue-next";
 import { useDateFormat } from "@/composables/useDateFormat";
+
+const topMenuRef = ref(null);
+const actionsMenuRef = ref(null);
 
 const menuOpen = ref(false);
 const actionsOpen = ref(false);
