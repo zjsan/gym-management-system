@@ -311,29 +311,32 @@ class MemberController extends Controller
      * Allows staff to increase or decrease days manually if business was shut down unexpectedly.
      */
 
-   public function adjustDays(Request $request, Member $member): JsonResponse
+    public function adjustDays(Request $request, Member $member): JsonResponse
     {
-        //if member is expired, don't allow the days to be adjusted
-        if(!$member->getIsActiveAttribute()){
+        if (! $member->is_active) {
             return response()->json([
-                    'error' => 'Adjustment is lock. Days can not be adjusted until the membership is renewed.'
+                'error' => 'Adjustment is locked. Days cannot be adjusted until the membership is renewed.',
             ], 422);
-        }   
+        }
 
-        $request->validate([
-            'days' => 'required|integer'
+        $validated = $request->validate([
+            'days' => ['required', 'integer', 'not_in:0'],
         ]);
 
         try {
-            $member->adjust_membership($request->days);
+            $member->adjust_membership($validated['days']);
+            $member->refresh();
 
             return response()->json([
-                'message' => "Membership period adjusted by {$request->days} day(s).",
-                'member' => new MemberResource($member)
+                'message' => "Membership period adjusted by {$validated['days']} day(s).",
+                'member' => new MemberResource($member),
             ], 200);
         } catch (Exception $e) {
             Log::error("Day adjustment failed for member ID {$member->id}: " . $e->getMessage());
-            return response()->json(['error' => 'Failed to adjust membership parameters.'], 500);
+
+            return response()->json([
+                'error' => 'Failed to adjust membership parameters.',
+            ], 500);
         }
     }
 
