@@ -442,37 +442,73 @@
                                             />
 
                                             <DropdownMenuLabel
-                                                class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400"
+                                                class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center justify-between"
                                             >
-                                                Validity Adjustments
+                                                <span
+                                                    >Validity Adjustments</span
+                                                >
+                                                <span
+                                                    v-if="!member.is_active"
+                                                    class="text-[9px] font-medium normal-case tracking-normal text-zinc-400"
+                                                >
+                                                    Inactive
+                                                </span>
                                             </DropdownMenuLabel>
 
                                             <DropdownMenuItem
+                                                :disabled="
+                                                    !member.is_active ||
+                                                    memberStore.loading
+                                                "
                                                 @click="
                                                     handleDayAdjustment(
                                                         member.id,
                                                         1,
                                                     )
                                                 "
-                                                class="text-xs font-medium text-[#0F1115] rounded-lg px-2.5 py-2 gap-2 cursor-pointer"
+                                                :class="[
+                                                    'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
+                                                    !member.is_active
+                                                        ? 'text-zinc-400 opacity-50 cursor-not-allowed'
+                                                        : 'text-[#0F1115] cursor-pointer',
+                                                ]"
                                             >
                                                 <CalendarPlus
-                                                    class="w-3.5 h-3.5 text-emerald-600"
+                                                    :class="[
+                                                        'w-3.5 h-3.5 shrink-0',
+                                                        !member.is_active
+                                                            ? 'text-zinc-400'
+                                                            : 'text-emerald-600',
+                                                    ]"
                                                 />
                                                 <span>Add 1 Day (+1d)</span>
                                             </DropdownMenuItem>
 
                                             <DropdownMenuItem
+                                                :disabled="
+                                                    !member.is_active ||
+                                                    memberStore.loading
+                                                "
                                                 @click="
                                                     handleDayAdjustment(
                                                         member.id,
                                                         -1,
                                                     )
                                                 "
-                                                class="text-xs font-medium text-[#F8313B] focus:text-[#F8313B] rounded-lg px-2.5 py-2 gap-2 cursor-pointer"
+                                                :class="[
+                                                    'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
+                                                    !member.is_active
+                                                        ? 'text-zinc-400 opacity-50 cursor-not-allowed'
+                                                        : 'text-[#F8313B] focus:text-[#F8313B] cursor-pointer',
+                                                ]"
                                             >
                                                 <CalendarMinus
-                                                    class="w-3.5 h-3.5"
+                                                    :class="[
+                                                        'w-3.5 h-3.5 shrink-0',
+                                                        !member.is_active
+                                                            ? 'text-zinc-400'
+                                                            : '',
+                                                    ]"
                                                 />
                                                 <span
                                                     >Subtract 1 Day (-1d)</span
