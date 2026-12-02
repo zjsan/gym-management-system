@@ -1,317 +1,474 @@
 <template>
-    <div class="p-6 max-w-7xl mx-auto space-y-6">
-        <!-- Header with Back Button -->
-        <div class="flex items-center justify-between border-b pb-4">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-800">
-                    Gym Attendance Dashboard
-                </h1>
-                <p class="text-sm text-gray-500">
-                    Scan member QR codes or record manual check-ins.
-                </p>
-            </div>
-            <button
-                @click="goBack"
-                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition border shadow-sm flex items-center gap-2 cursor-pointer"
-            >
-                &larr; Back to Member Management
-            </button>
-        </div>
-
-        <!-- Alert Notifications -->
-        <div
-            v-if="attendanceStore.errorMessage"
-            class="p-4 bg-rose-100 border border-rose-300 text-rose-800 rounded-lg flex items-center justify-between"
-        >
-            <span>{{ attendanceStore.errorMessage }}</span>
-            <button
-                @click="attendanceStore.clearStatus()"
-                class="font-bold text-rose-900"
-            >
-                &times;
-            </button>
-        </div>
-
+    <div class="space-y-5">
+        <!-- Status Feedback Banners (Check-in Confirmation / Error) -->
         <div
             v-if="attendanceStore.successData"
-            class="p-4 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-lg flex items-center gap-4"
+            class="p-3.5 rounded-xl bg-white border border-emerald-200/90 shadow-2xs flex items-center justify-between gap-3"
         >
-            <img
-                v-if="attendanceStore.successData.photo_path"
-                :src="`/storage/${attendanceStore.successData.photo_path}`"
-                class="w-12 h-12 rounded-full object-cover"
-            />
-            <div>
-                <p class="font-bold">
-                    {{ attendanceStore.successData.message }}
-                </p>
-                <p class="text-sm">{{ attendanceStore.successData.name }}</p>
+            <div class="flex items-center gap-3 min-w-0">
+                <img
+                    v-if="attendanceStore.successData.photo_path"
+                    :src="`/storage/${attendanceStore.successData.photo_path}`"
+                    :alt="attendanceStore.successData.name || 'Member'"
+                    class="w-10 h-10 rounded-full object-cover border border-zinc-200/80 shrink-0"
+                />
+                <div
+                    v-else
+                    class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0"
+                >
+                    <CheckCircle2 class="w-4 h-4" />
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-[#0F1115] truncate">
+                        {{ attendanceStore.successData.message }}
+                    </p>
+                    <p class="text-[11px] text-zinc-500 truncate mt-0.5">
+                        {{ attendanceStore.successData.name }}
+                    </p>
+                </div>
             </div>
+
+            <button
+                type="button"
+                @click="attendanceStore.clearStatus()"
+                aria-label="Dismiss notification"
+                class="p-1.5 rounded-lg text-zinc-400 hover:text-[#0F1115] hover:bg-zinc-100 transition-colors shrink-0 cursor-pointer"
+            >
+                <X class="w-4 h-4" />
+            </button>
         </div>
 
-        <!-- Main Split-Pane Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- LEFT PANE: Input Controls -->
+        <div
+            v-if="attendanceStore.errorMessage && !isModalOpen"
+            class="p-3.5 rounded-xl bg-[#F8313B]/[0.05] border border-[#F8313B]/25 flex items-center justify-between gap-3"
+        >
+            <div class="flex items-center gap-2.5 min-w-0">
+                <AlertCircle class="w-4 h-4 text-[#F8313B] shrink-0" />
+                <p class="text-xs font-semibold text-[#F8313B]">
+                    {{ attendanceStore.errorMessage }}
+                </p>
+            </div>
+
+            <button
+                type="button"
+                @click="attendanceStore.clearStatus()"
+                aria-label="Dismiss error"
+                class="p-1.5 rounded-lg text-[#F8313B]/70 hover:text-[#F8313B] hover:bg-[#F8313B]/10 transition-colors shrink-0 cursor-pointer"
+            >
+                <X class="w-4 h-4" />
+            </button>
+        </div>
+
+        <!-- Main Split Workspace: Left Controls (5 Cols) + Right Live Feed (7 Cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- LEFT PANE: Webcam QR Scanner + Manual / Walk-In Check-In -->
             <div class="lg:col-span-5 space-y-6">
-                <!-- Webcam Scanner Card -->
-                <div class="bg-white p-4 rounded-xl border shadow-sm">
-                    <div class="flex justify-between items-center mb-3">
-                        <h2
-                            class="text-sm font-semibold text-gray-700 uppercase tracking-wider"
-                        >
-                            Webcam Scanner
-                        </h2>
-                        <button
-                            @click="toggleScanner"
-                            class="text-xs px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded border font-medium"
-                        >
-                            {{ isScanning ? "Stop Camera" : "Start Camera" }}
-                        </button>
-                    </div>
-
-                    <div
-                        class="relative w-full bg-gray-900 rounded-lg overflow-hidden min-h-[220px] flex items-center justify-center"
+                <!-- Webcam QR Scanner Card -->
+                <Card
+                    class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
+                >
+                    <CardHeader
+                        class="p-4 sm:px-5 border-b border-zinc-100 flex flex-row items-center justify-between gap-2 space-y-0"
                     >
-                        <!-- QR Mount Element (Kept untouched by Vue conditional rendering) -->
-                        <div id="qr-reader" class="w-full"></div>
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                class="w-8 h-8 rounded-lg bg-[#F8313B]/10 text-[#F8313B] flex items-center justify-center shrink-0"
+                            >
+                                <ScanLine class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <CardTitle
+                                    class="text-[13px] font-bold tracking-tight text-[#0F1115]"
+                                >
+                                    QR Pass Scanner
+                                </CardTitle>
+                                <CardDescription
+                                    class="text-[11px] text-zinc-500"
+                                >
+                                    Scan member QR code at front desk
+                                </CardDescription>
+                            </div>
+                        </div>
 
-                        <div
-                            v-if="!isScanning"
-                            class="absolute inset-0 flex items-center justify-center bg-gray-900 text-gray-400 text-xs p-4 text-center"
+                        <Button
+                            type="button"
+                            :variant="isScanning ? 'outline' : 'default'"
+                            size="sm"
+                            @click="toggleScanner"
+                            :class="[
+                                'h-8 px-3 rounded-lg text-xs font-semibold gap-1.5 cursor-pointer',
+                                isScanning
+                                    ? 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                                    : 'bg-[#0F1115] hover:bg-zinc-800 text-white',
+                            ]"
                         >
+                            <CameraOff v-if="isScanning" class="w-3.5 h-3.5" />
+                            <Camera v-else class="w-3.5 h-3.5" />
                             <span>{{
-                                cameraError ||
-                                'Camera inactive. Click "Start Camera" to scan.'
+                                isScanning ? "Stop" : "Start Camera"
                             }}</span>
+                        </Button>
+                    </CardHeader>
+
+                    <CardContent class="p-4 sm:p-5">
+                        <div
+                            class="relative w-full bg-zinc-950 rounded-xl overflow-hidden min-h-[220px] flex items-center justify-center border border-zinc-200/80"
+                        >
+                            <!-- QR Mount Element (Kept untouched by Vue conditional rendering) -->
+                            <div id="qr-reader" class="w-full"></div>
+
+                            <div
+                                v-if="!isScanning"
+                                class="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/95 text-zinc-400 text-xs p-5 text-center gap-2"
+                            >
+                                <QrCode class="w-6 h-6 text-zinc-500" />
+                                <p class="max-w-[230px] leading-relaxed">
+                                    {{
+                                        cameraError ||
+                                        'Camera is off. Click "Start Camera" to scan member passes.'
+                                    }}
+                                </p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <!-- Manual Check-In Card: Member Search & Walk-In Guest -->
+                <Card
+                    class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
+                >
+                    <div
+                        class="px-4 sm:px-5 pt-4 border-b border-zinc-100 bg-zinc-50/40"
+                    >
+                        <div
+                            role="tablist"
+                            class="inline-flex items-center p-1 rounded-lg bg-zinc-100/90 border border-zinc-200/70 mb-3.5"
+                        >
+                            <button
+                                type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'member'"
+                                @click="activeTab = 'member'"
+                                :class="[
+                                    'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                                    activeTab === 'member'
+                                        ? 'bg-white text-[#0F1115] shadow-2xs ring-1 ring-zinc-200/80'
+                                        : 'text-zinc-500 hover:text-[#0F1115]',
+                                ]"
+                            >
+                                Member Lookup
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                :aria-selected="activeTab === 'walkin'"
+                                @click="activeTab = 'walkin'"
+                                :class="[
+                                    'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                                    activeTab === 'walkin'
+                                        ? 'bg-white text-[#0F1115] shadow-2xs ring-1 ring-zinc-200/80'
+                                        : 'text-zinc-500 hover:text-[#0F1115]',
+                                ]"
+                            >
+                                Walk-In Guest
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Manual Entry Tabs -->
-                <div class="bg-white p-5 rounded-xl border shadow-sm">
-                    <div class="flex border-b mb-4">
-                        <button
-                            type="button"
-                            @click="activeTab = 'member'"
-                            :class="
-                                activeTab === 'member'
-                                    ? 'border-b-2 border-indigo-600 text-indigo-600 font-bold'
-                                    : 'text-gray-500 hover:text-gray-700'
-                            "
-                            class="flex-1 py-2 text-center text-sm transition-colors"
-                        >
-                            Member Search
-                        </button>
-                        <button
-                            type="button"
-                            @click="activeTab = 'walkin'"
-                            :class="
-                                activeTab === 'walkin'
-                                    ? 'border-b-2 border-indigo-600 text-indigo-600 font-bold'
-                                    : 'text-gray-500 hover:text-gray-700'
-                            "
-                            class="flex-1 py-2 text-center text-sm transition-colors"
-                        >
-                            Walk-in Guest
-                        </button>
-                    </div>
-
-                    <!-- TAB 1: Member Lookup Form -->
-                    <div v-show="activeTab === 'member'" class="space-y-4">
-                        <div class="relative">
-                            <label
-                                class="block text-xs font-semibold text-gray-600 mb-1"
-                                >Search Name or ID</label
-                            >
-                            <input
-                                v-model="searchQuery"
-                                @input="handleSearch"
-                                @keydown.down.prevent="navigateDropdown('down')"
-                                @keydown.up.prevent="navigateDropdown('up')"
-                                @keydown.enter.prevent="handleEnterKey"
-                                type="text"
-                                placeholder="Type member name, ID, or scan barcode..."
-                                class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                            />
-
-                            <!-- Instant Autocomplete Dropdown -->
-                            <div
-                                v-if="attendanceStore.searchResults.length > 0"
-                                class="absolute z-20 w-full mt-1 bg-white border rounded-lg shadow-xl max-h-48 overflow-y-auto"
-                            >
-                                <div
-                                    v-for="(
-                                        member, index
-                                    ) in attendanceStore.searchResults"
-                                    :key="member.id"
-                                    @click="handleSelectAndVerify(member)"
-                                    @mouseenter="activeIndex = index"
-                                    :class="[
-                                        'p-2.5 cursor-pointer flex items-center justify-between border-b last:border-b-0 transition-colors',
-                                        activeIndex === index
-                                            ? 'bg-indigo-100'
-                                            : 'hover:bg-indigo-50',
-                                    ]"
+                    <CardContent class="p-4 sm:p-5">
+                        <!-- TAB 1: Member Lookup -->
+                        <div v-show="activeTab === 'member'" class="space-y-3">
+                            <div class="relative">
+                                <label
+                                    for="attendance-member-search"
+                                    class="block text-[11px] font-semibold text-zinc-600 mb-1.5"
                                 >
-                                    <div>
-                                        <p
-                                            class="text-sm font-semibold text-gray-800"
-                                        >
-                                            {{ member.first_name }}
-                                            {{ member.last_name }}
-                                        </p>
-                                        <p class="text-xs text-gray-500">
-                                            {{ member.membership_no }}
-                                        </p>
-                                    </div>
-                                    <span
-                                        :class="
-                                            member.is_active
-                                                ? 'bg-emerald-100 text-emerald-800'
-                                                : 'bg-rose-100 text-rose-800'
+                                    Member Name, ID, or Barcode
+                                </label>
+                                <div class="relative">
+                                    <Search
+                                        class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                    />
+                                    <Input
+                                        id="attendance-member-search"
+                                        v-model="searchQuery"
+                                        @input="handleSearch"
+                                        @keydown.down.prevent="
+                                            navigateDropdown('down')
                                         "
-                                        class="text-[10px] px-2 py-0.5 rounded font-bold"
+                                        @keydown.up.prevent="
+                                            navigateDropdown('up')
+                                        "
+                                        @keydown.enter.prevent="handleEnterKey"
+                                        type="text"
+                                        placeholder="Search member or press Enter..."
+                                        class="pl-8.5 h-9 bg-zinc-50/60 focus:bg-white text-xs text-[#0F1115] border-zinc-200/90 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                                    />
+                                </div>
+
+                                <!-- Autocomplete Results -->
+                                <div
+                                    v-if="
+                                        attendanceStore.searchResults.length > 0
+                                    "
+                                    class="absolute z-20 w-full mt-1.5 bg-white border border-zinc-200/90 rounded-xl shadow-xl max-h-52 overflow-y-auto divide-y divide-zinc-100"
+                                >
+                                    <button
+                                        v-for="(
+                                            member, index
+                                        ) in attendanceStore.searchResults"
+                                        :key="member.id"
+                                        type="button"
+                                        @click="handleSelectAndVerify(member)"
+                                        @mouseenter="activeIndex = index"
+                                        :class="[
+                                            'w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                                            activeIndex === index
+                                                ? 'bg-zinc-100/90'
+                                                : 'hover:bg-zinc-50',
+                                        ]"
                                     >
-                                        {{
-                                            member.is_active
-                                                ? "ACTIVE"
-                                                : "EXPIRED"
-                                        }}
-                                    </span>
+                                        <div class="min-w-0">
+                                            <p
+                                                class="text-xs font-semibold text-[#0F1115] truncate"
+                                            >
+                                                {{ member.first_name }}
+                                                {{ member.last_name }}
+                                            </p>
+                                            <p
+                                                class="text-[11px] font-mono text-zinc-500 tabular-nums mt-0.5"
+                                            >
+                                                {{ member.membership_no }}
+                                            </p>
+                                        </div>
+
+                                        <span
+                                            :class="[
+                                                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border shrink-0',
+                                                member.is_active
+                                                    ? 'bg-zinc-50 text-[#0F1115] border-zinc-200/90'
+                                                    : 'bg-[#F8313B]/[0.06] text-[#F8313B] border-[#F8313B]/20',
+                                            ]"
+                                        >
+                                            <span
+                                                :class="[
+                                                    'w-1.5 h-1.5 rounded-full',
+                                                    member.is_active
+                                                        ? 'bg-emerald-500'
+                                                        : 'bg-[#F8313B]',
+                                                ]"
+                                            />
+                                            <span>{{
+                                                member.is_active
+                                                    ? "Active"
+                                                    : "Expired"
+                                            }}</span>
+                                        </span>
+                                    </button>
                                 </div>
                             </div>
 
-                            <!-- Error Banner -->
-                            <div
-                                v-if="
-                                    attendanceStore.errorMessage && !isModalOpen
-                                "
-                                class="mt-2 p-3 bg-rose-50 text-rose-700 text-sm rounded-md"
-                            >
-                                {{ attendanceStore.errorMessage }}
-                            </div>
+                            <p class="text-[11px] text-zinc-400">
+                                Select a member from results or press Enter to
+                                verify pass status.
+                            </p>
                         </div>
-                    </div>
 
-                    <!-- TAB 2: Walk-In Form -->
-                    <div v-show="activeTab === 'walkin'" class="space-y-4">
-                        <div>
-                            <label
-                                class="block text-xs font-semibold text-gray-600 mb-1"
-                                >Guest Full Name</label
-                            >
-                            <input
-                                v-model="walkinName"
-                                type="text"
-                                placeholder="Enter guest name..."
-                                class="w-full border rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            @click="submitWalkin"
-                            :disabled="
-                                !walkinName.trim() || attendanceStore.isLoading
-                            "
-                            class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-lg text-sm transition disabled:opacity-50"
+                        <!-- TAB 2: Walk-In Guest -->
+                        <div
+                            v-show="activeTab === 'walkin'"
+                            class="space-y-3.5"
                         >
-                            Log Walk-In (₱100)
-                        </button>
-                    </div>
-                </div>
+                            <div class="space-y-1">
+                                <label
+                                    for="walkin-guest-name"
+                                    class="block text-[11px] font-semibold text-zinc-600"
+                                >
+                                    Guest Full Name
+                                </label>
+                                <Input
+                                    id="walkin-guest-name"
+                                    v-model="walkinName"
+                                    type="text"
+                                    placeholder="Enter guest name"
+                                    @keydown.enter.prevent="submitWalkin"
+                                    class="h-9 bg-zinc-50/60 focus:bg-white text-xs text-[#0F1115] border-zinc-200/90 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                                />
+                            </div>
+
+                            <Button
+                                type="button"
+                                @click="submitWalkin"
+                                :disabled="
+                                    !walkinName.trim() ||
+                                    attendanceStore.isLoading
+                                "
+                                class="w-full h-9 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 transition-all cursor-pointer"
+                            >
+                                <UserCheck class="w-3.5 h-3.5 mr-1.5" />
+                                <span>
+                                    {{
+                                        attendanceStore.isLoading
+                                            ? "Logging Check-In..."
+                                            : "Log Walk-In (₱100)"
+                                    }}
+                                </span>
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
 
-            <!-- RIGHT PANE: Live Check-In Feed -->
-            <div class="lg:col-span-7">
-                <div class="bg-white p-5 rounded-xl border shadow-sm">
-                    <h2
-                        class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4"
-                    >
-                        Today's Check-Ins
-                    </h2>
+            <!-- RIGHT PANE: Today's Live Check-In Feed -->
+            <Card
+                class="lg:col-span-7 bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
+            >
+                <CardHeader
+                    class="p-4 sm:px-5 border-b border-zinc-100 flex flex-row items-center justify-between gap-2 space-y-0"
+                >
+                    <div>
+                        <CardTitle
+                            class="text-[13px] font-bold tracking-tight text-[#0F1115]"
+                        >
+                            Today's Check-Ins
+                        </CardTitle>
+                        <CardDescription
+                            class="text-[11px] text-zinc-500 mt-0.5"
+                        >
+                            Real-time floor entries and walk-in passes
+                        </CardDescription>
+                    </div>
 
+                    <Badge
+                        variant="secondary"
+                        class="text-[11px] font-mono font-semibold bg-zinc-100 text-[#0F1115] hover:bg-zinc-100 tabular-nums"
+                    >
+                        {{ attendanceStore.liveFeed.length }} entries
+                    </Badge>
+                </CardHeader>
+
+                <CardContent class="p-0">
+                    <!-- Loading Skeletons -->
                     <div
                         v-if="
                             attendanceStore.isLoading &&
                             attendanceStore.liveFeed.length === 0
                         "
-                        class="text-center py-8 text-gray-400 text-sm"
+                        class="p-5 space-y-3.5"
                     >
-                        Loading attendance logs...
+                        <div
+                            v-for="n in 5"
+                            :key="n"
+                            class="flex items-center justify-between gap-3"
+                        >
+                            <div class="flex items-center gap-3">
+                                <Skeleton
+                                    class="w-9 h-9 rounded-lg bg-zinc-100 shrink-0"
+                                />
+                                <div class="space-y-1.5">
+                                    <Skeleton class="h-3.5 w-36 bg-zinc-100" />
+                                    <Skeleton class="h-3 w-24 bg-zinc-100" />
+                                </div>
+                            </div>
+                            <Skeleton class="h-4 w-14 bg-zinc-100" />
+                        </div>
                     </div>
 
+                    <!-- Empty State -->
                     <div
                         v-else-if="attendanceStore.liveFeed.length === 0"
-                        class="text-center py-8 text-gray-400 text-sm"
+                        class="m-5 flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-zinc-200/90 rounded-xl bg-zinc-50/50"
                     >
-                        No check-ins recorded today.
+                        <div
+                            class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-500 flex items-center justify-center mb-2.5"
+                        >
+                            <ClipboardCheck class="w-5 h-5" />
+                        </div>
+                        <p class="text-xs font-bold text-[#0F1115]">
+                            No check-ins recorded today
+                        </p>
+                        <p
+                            class="text-[11px] text-zinc-500 mt-0.5 max-w-[240px]"
+                        >
+                            Scanned QR passes, member lookups, and walk-in
+                            entries will appear here in real time.
+                        </p>
                     </div>
 
+                    <!-- Live Feed List -->
                     <div
                         v-else
-                        class="space-y-3 max-h-[550px] overflow-y-auto pr-1"
+                        class="divide-y divide-zinc-100 max-h-[560px] overflow-y-auto"
                     >
                         <div
                             v-for="log in attendanceStore.liveFeed"
                             :key="log.id"
-                            class="p-3.5 border rounded-lg flex items-center justify-between hover:bg-gray-50 transition"
+                            class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-50/80 transition-colors"
                         >
-                            <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
                                 <div
-                                    class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm border border-indigo-100"
-                                >
-                                    {{
+                                    :class="[
+                                        'w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border',
                                         log.member
-                                            ? log.member.first_name[0]
-                                            : log.walkin.name[0]
-                                    }}
+                                            ? 'bg-zinc-100 text-[#0F1115] border-zinc-200/80'
+                                            : 'bg-[#F8313B]/[0.06] text-[#F8313B] border-[#F8313B]/20',
+                                    ]"
+                                >
+                                    {{ getEntryInitial(log) }}
                                 </div>
-                                <div>
+
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <p
+                                            class="text-xs font-semibold text-[#0F1115] truncate"
+                                        >
+                                            {{ getEntryName(log) }}
+                                        </p>
+                                        <span
+                                            v-if="!log.member"
+                                            class="px-1.5 py-0.5 rounded bg-zinc-100 text-[10px] font-semibold text-zinc-600 shrink-0"
+                                        >
+                                            Walk-In
+                                        </span>
+                                    </div>
                                     <p
-                                        class="text-sm font-semibold text-gray-800"
+                                        class="text-[11px] text-zinc-500 truncate mt-0.5"
                                     >
-                                        {{
-                                            log.member
-                                                ? `${log.member.first_name} ${log.member.last_name}`
-                                                : log.walkin.name
-                                        }}
-                                    </p>
-                                    <p class="text-xs text-gray-500">
-                                        {{
-                                            log.member
-                                                ? log.member.membership_no
-                                                : "Walk-In Guest"
-                                        }}
-                                        •
+                                        <span
+                                            v-if="log.member"
+                                            class="font-mono tabular-nums"
+                                            >{{
+                                                log.member.membership_no
+                                            }}</span
+                                        >
+                                        <span v-else>Guest pass</span>
+                                        <span class="mx-1 text-zinc-300"
+                                            >&middot;</span
+                                        >
                                         <span class="capitalize">{{
-                                            log.entry_method
-                                                ? log.entry_method.replace(
-                                                      "_",
-                                                      " ",
-                                                  )
-                                                : "Manual"
+                                            formatEntryMethod(log.entry_method)
                                         }}</span>
                                     </p>
                                 </div>
                             </div>
 
-                            <div class="text-right">
-                                <span class="text-xs font-mono text-gray-600">{{
-                                    formatTime(log.check_in)
-                                }}</span>
-                            </div>
+                            <span
+                                class="text-[11px] font-mono font-medium text-zinc-500 tabular-nums shrink-0"
+                            >
+                                {{ formatTime(log.check_in) }}
+                            </span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Shadcn Member Verification Modal -->
-            <MemberVerificationModal
-                v-model:open="isModalOpen"
-                :member="attendanceStore.lookupMemberData"
-                :entryMethod="member_entry_method"
-            />
+                </CardContent>
+            </Card>
         </div>
+
+        <!-- Shadcn Member Verification Modal -->
+        <MemberVerificationModal
+            v-model:open="isModalOpen"
+            :member="attendanceStore.lookupMemberData"
+            :entryMethod="member_entry_method"
+        />
     </div>
 </template>
 
@@ -319,64 +476,79 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { Html5Qrcode } from "html5-qrcode";
 import { useAttendanceStore } from "@/stores/attendance";
-import { useRouter } from "vue-router";
 import MemberVerificationModal from "@/pages/private/Staff/MemberVerificationModal.vue";
-
-const router = useRouter();
-
-const goBack = () => {
-    router.push({ name: "Dashboard" });
-};
+import {
+    Card,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+    CardContent,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+    ScanLine,
+    Camera,
+    CameraOff,
+    QrCode,
+    Search,
+    UserCheck,
+    ClipboardCheck,
+    CheckCircle2,
+    AlertCircle,
+    X,
+} from "lucide-vue-next";
 
 const attendanceStore = useAttendanceStore();
 
-//local component states
 const activeTab = ref("member");
 const searchQuery = ref("");
 const selectedMemberNo = ref("");
 const walkinName = ref("");
 const isScanning = ref(false);
 const cameraError = ref(null);
+const isModalOpen = ref(false);
+const activeIndex = ref(-1);
+const member_entry_method = ref("manual_member");
+
 let html5QrCode = null;
 let debounceTimeout = null;
-const isModalOpen = ref(false); // tracking of modal state
-const activeIndex = ref(-1); // For keyboard navigation in the dropdown
-const member_entry_method = ref("manual_member"); //default entry for members
+let restartTimeout = null;
+let isComponentAlive = true;
 
 onMounted(() => {
+    isComponentAlive = true;
     attendanceStore.fetchLiveFeed();
 });
 
-// Clear timer when component unmounts to prevent memory leaks
 onBeforeUnmount(() => {
-    if (debounceTimeout) {
-        clearTimeout(debounceTimeout);
-    }
+    isComponentAlive = false;
+    if (debounceTimeout) clearTimeout(debounceTimeout);
+    if (restartTimeout) clearTimeout(restartTimeout);
     stopScanner();
 });
 
-// --- QR SCANNER LOGIC ---
 const startScanner = async () => {
+    if (!isComponentAlive) return;
     cameraError.value = null;
 
     try {
-        // Check if camera devices exist first
         const devices = await Html5Qrcode.getCameras();
         if (!devices || devices.length === 0) {
             cameraError.value = "No camera devices detected on this system.";
             return;
         }
 
-        await nextTick(); // Ensure DOM element is fully rendered
+        await nextTick();
+        if (!isComponentAlive) return;
 
-        //  Ensure previous instances are cleared before creating a new one
         if (html5QrCode) {
             try {
                 await html5QrCode.stop();
                 await html5QrCode.clear();
-            } catch (e) {
-                // Suppress errors if scanner wasn't running
-            }
+            } catch (_) {}
         }
 
         html5QrCode = new Html5Qrcode("qr-reader");
@@ -385,12 +557,11 @@ const startScanner = async () => {
         await html5QrCode.start(
             { facingMode: "environment" },
             {
-                fps: 10, // Frames per second
-                qrbox: { width: 220, height: 220 }, // Target scanning region
+                fps: 10,
+                qrbox: { width: 220, height: 220 },
                 aspectRatio: 1.0,
             },
             onScanSuccess,
-            //onScanFailure,
         );
     } catch (err) {
         console.warn("Camera access failed:", err);
@@ -398,11 +569,10 @@ const startScanner = async () => {
         cameraError.value =
             "Unable to start camera. Hardware missing or access blocked.";
 
-        // Clean up instance if it failed
         if (html5QrCode) {
             try {
                 await html5QrCode.clear();
-            } catch (e) {}
+            } catch (_) {}
             html5QrCode = null;
         }
     }
@@ -431,34 +601,30 @@ const toggleScanner = () => {
 };
 
 const onScanSuccess = async (decodedText) => {
-    if (decodedText) {
-        // Stop or pause the scanner briefly to prevent duplicate rapid-fire scans of the same pass
-        await stopScanner();
-        try {
-            member_entry_method.value = "qr_scan";
+    if (!decodedText || !isComponentAlive) return;
 
-            const scannedToken = decodedText.trim();
-
-            // calls attendanceStore.lookupMember and sets isModalOpen.value = true
-            await handleDirectLookup(scannedToken);
-        } catch (error) {
-            member_entry_method.value = "manual_member";
-            console.warn("Invalid or unreadable QR Code.");
-        } finally {
-            // restart the scanner after a short delay so staff can scan the next person
-            setTimeout(() => {
+    await stopScanner();
+    try {
+        member_entry_method.value = "qr_scan";
+        const scannedToken = decodedText.trim();
+        await handleDirectLookup(scannedToken);
+    } catch (error) {
+        member_entry_method.value = "manual_member";
+        console.warn("Invalid or unreadable QR Code.");
+    } finally {
+        if (restartTimeout) clearTimeout(restartTimeout);
+        restartTimeout = setTimeout(() => {
+            if (isComponentAlive && !isModalOpen.value) {
                 startScanner();
-            }, 2000);
-        }
+            }
+        }, 2000);
     }
 };
 
-// --- MANUAL MEMBER SEARCH ---
-const handleSearch = async () => {
-    activeIndex.value = -1; // Reset highlight on new query
-    if (debounceTimeout) {
-        clearTimeout(debounceTimeout);
-    }
+const handleSearch = () => {
+    activeIndex.value = -1;
+    if (debounceTimeout) clearTimeout(debounceTimeout);
+
     if (!searchQuery.value.trim()) {
         attendanceStore.searchResults = [];
         selectedMemberNo.value = "";
@@ -470,7 +636,6 @@ const handleSearch = async () => {
     }, 300);
 };
 
-//keyboard navigation and selection logic for dropdown
 const navigateDropdown = (direction) => {
     const results = attendanceStore.searchResults;
     if (!results.length) return;
@@ -485,31 +650,23 @@ const navigateDropdown = (direction) => {
 
 const handleEnterKey = () => {
     const results = attendanceStore.searchResults;
-
-    // If an item is highlighted via keyboard arrows, select it
     if (activeIndex.value >= 0 && results[activeIndex.value]) {
         const member = results[activeIndex.value];
         handleSelectAndVerify(member);
         activeIndex.value = -1;
     } else {
-        // Otherwise, fallback to direct text lookup (e.g., barcode scanners or hitting enter on a typed ID)
         handleDirectLookup();
     }
 };
 
-//Triggered on Enter press or clicking a dropdown result / Verify button
 const handleDirectLookup = async (queryToLookup = null) => {
     const term =
         typeof queryToLookup === "string" ? queryToLookup : searchQuery.value;
-
     if (!term || typeof term !== "string" || !term.trim()) return;
 
     const result = await attendanceStore.lookupMember(term.trim());
     if (result.success) {
-        // Open modal first so the store data remains fully locked in
         isModalOpen.value = true;
-
-        // Clear query fields slightly after the modal opens to avoid race conditions
         setTimeout(() => {
             searchQuery.value = "";
             selectedMemberNo.value = "";
@@ -519,21 +676,18 @@ const handleDirectLookup = async (queryToLookup = null) => {
     }
 };
 
-// Triggered instantly when a dropdown list item is clicked
 const handleSelectAndVerify = (member) => {
     attendanceStore.searchResults = [];
     activeIndex.value = -1;
-    // Pass the unique membership number straight to lookup
     handleDirectLookup(member.membership_no);
 };
 
-// --- WALKIN SUBMISSION ---
 const submitWalkin = async () => {
     if (!walkinName.value.trim()) return;
 
     const res = await attendanceStore.submitCheckIn({
         entry_method: "manual_walkin",
-        walkin_name: walkinName.value,
+        walkin_name: walkinName.value.trim(),
     });
 
     if (res.success) {
@@ -541,7 +695,23 @@ const submitWalkin = async () => {
     }
 };
 
-// Helper format function
+const getEntryName = (log) => {
+    if (log?.member) {
+        return `${log.member.first_name} ${log.member.last_name}`.trim();
+    }
+    return log?.walkin?.name || "Walk-In Guest";
+};
+
+const getEntryInitial = (log) => {
+    const name = getEntryName(log);
+    return name ? name[0].toUpperCase() : "?";
+};
+
+const formatEntryMethod = (method) => {
+    if (!method) return "Manual";
+    return method.replace(/_/g, " ");
+};
+
 const formatTime = (dateStr) => {
     if (!dateStr) return "";
     return new Date(dateStr).toLocaleTimeString([], {
@@ -552,18 +722,17 @@ const formatTime = (dateStr) => {
 </script>
 
 <style scoped>
-/* Remove html5-qrcode default borders and status bars */
 :deep(#qr-reader) {
     border: none !important;
 }
 
 :deep(#qr-reader img) {
-    display: none !important; /* Hides default image icons */
+    display: none !important;
 }
 
 :deep(#qr-reader video) {
     object-fit: cover;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     width: 100% !important;
 }
 </style>
