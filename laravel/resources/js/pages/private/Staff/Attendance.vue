@@ -648,6 +648,7 @@
 import { ref, onMounted, onBeforeUnmount, nextTick, computed } from "vue";
 import { Html5Qrcode } from "html5-qrcode";
 import { useAttendanceStore } from "@/stores/attendance";
+import { useSettingStore } from "@/stores/settingStore";
 import MemberVerificationModal from "@/pages/private/Staff/MemberVerificationModal.vue";
 import {
     Card,
@@ -689,6 +690,7 @@ const getLogInitial = (log) => {
 };
 
 const attendanceStore = useAttendanceStore();
+const settingsStore = useSettingStore();
 
 const activeTab = ref("member");
 const searchQuery = ref("");
@@ -717,7 +719,14 @@ onBeforeUnmount(() => {
     stopScanner();
 });
 
-const WALK_IN_RATE = 100;
+const walkInDailyFee = computed(() => {
+    const rawFee = Number(settingsStore.walkin_daily_fee);
+    return Number.isFinite(rawFee) && rawFee >= 0 ? rawFee : 100;
+});
+
+const formattedWalkInFee = computed(() =>
+    walkInDailyFee.value.toLocaleString("en-PH"),
+);
 
 const memberEntryCount = computed(
     () => attendanceStore.liveFeed.filter((log) => Boolean(log.member)).length,
@@ -734,7 +743,7 @@ const memberEntryShare = computed(() => {
 });
 
 const walkInRevenue = computed(() =>
-    (walkInEntryCount.value * WALK_IN_RATE).toLocaleString("en-PH"),
+    (walkInEntryCount.value * walkInDailyFee.value).toLocaleString("en-PH"),
 );
 
 const startScanner = async () => {
