@@ -444,7 +444,7 @@
                                     for="walkin-guest-name"
                                     class="block text-[11px] font-semibold text-zinc-600"
                                 >
-                                    Guest Full Name
+                                    Guest Name
                                 </label>
                                 <Input
                                     id="walkin-guest-name"
@@ -475,7 +475,7 @@
                                 <span
                                     class="px-2 py-0.5 rounded bg-white/15 font-mono text-[11px] tabular-nums"
                                 >
-                                    ₱100
+                                    ₱{{ formattedWalkInFee }}
                                 </span>
                             </Button>
                         </div>
