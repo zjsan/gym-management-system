@@ -247,10 +247,28 @@ const emit = defineEmits(["update:open"]);
 
 const attendanceStore = useAttendanceStore();
 
+const imageFailed = ref(false);
+
 // Computed property for double-binding open state with parent
 const isOpen = computed({
     get: () => props.open,
     set: (val) => emit("update:open", val),
+});
+
+//watcher to reset imageFailed when member changes
+watch(
+    () => props.member,
+    () => {
+        imageFailed.value = false;
+    },
+);
+
+const displayName = computed(() => {
+    if (!props.member) return "";
+    if (props.member.full_name) return props.member.full_name;
+    return [props.member.first_name, props.member.last_name]
+        .filter(Boolean)
+        .join(" ");
 });
 
 const handleClose = () => {
