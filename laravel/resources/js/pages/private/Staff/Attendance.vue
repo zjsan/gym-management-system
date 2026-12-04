@@ -645,7 +645,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick, computed } from "vue";
+import {
+    ref,
+    onMounted,
+    onBeforeUnmount,
+    nextTick,
+    computed,
+    watch,
+    onUnmounted,
+} from "vue";
 import { Html5Qrcode } from "html5-qrcode";
 import { useAttendanceStore } from "@/stores/attendance";
 import { useSettingStore } from "@/stores/settingStore";
@@ -702,6 +710,13 @@ const isModalOpen = ref(false);
 const activeIndex = ref(-1);
 const member_entry_method = ref("manual_member");
 
+// Success Toast Dismissal Timer
+const SUCCESS_DISMISS_MS = 5000;
+
+const successRemainingSeconds = ref(0);
+let dismissTimeoutId = null;
+let countdownIntervalId = null;
+
 let html5QrCode = null;
 let debounceTimeout = null;
 let restartTimeout = null;
@@ -717,7 +732,48 @@ onBeforeUnmount(() => {
     if (debounceTimeout) clearTimeout(debounceTimeout);
     if (restartTimeout) clearTimeout(restartTimeout);
     stopScanner();
+    clearSuccessTimers();
 });
+
+const clearSuccessTimers = () => {
+    if (dismissTimeoutId !== null) {
+        clearTimeout(dismissTimeoutId);
+        dismissTimeoutId = null;
+    }
+    if (countdownIntervalId !== null) {
+        clearInterval(countdownIntervalId);
+        countdownIntervalId = null;
+    }
+    successRemainingSeconds.value = 0;
+};
+
+const dismissSuccessBanner = () => {
+    clearSuccessTimers();
+    attendanceStore.clearStatus();
+};
+
+watch(
+    () => attendanceStore.successData,
+    (newSuccess) => {
+        clearSuccessTimers();
+
+        if (!newSuccess) return;
+
+        successRemainingSeconds.value = Math.ceil(SUCCESS_DISMISS_MS / 1000);
+
+        countdownIntervalId = setInterval(() => {
+            successRemainingSeconds.value = Math.max(
+                0,
+                successRemainingSeconds.value - 1,
+            );
+        }, 1000);
+
+        dismissTimeoutId = setTimeout(() => {
+            dismissSuccessBanner();
+        }, SUCCESS_DISMISS_MS);
+    },
+    { immediate: true },
+);
 
 const walkInDailyFee = computed(() => {
     const rawFee = Number(settingsStore.walkin_daily_fee);
