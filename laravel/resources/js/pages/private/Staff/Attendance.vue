@@ -22,6 +22,7 @@
             </button>
         </div>
 
+        <!-- Success Banner -->
         <div
             v-if="attendanceStore.successData"
             class="px-4 py-3 rounded-lg bg-white border border-zinc-200 flex items-center justify-between gap-3"
@@ -60,14 +61,23 @@
                 </div>
             </div>
 
-            <button
-                type="button"
-                @click="attendanceStore.clearStatus()"
-                aria-label="Dismiss confirmation"
-                class="p-1 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors shrink-0 cursor-pointer"
-            >
-                <X class="w-3.5 h-3.5" />
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <span
+                    v-if="successRemainingSeconds > 0"
+                    class="px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200/80 font-mono text-[10px] font-medium text-zinc-500 tabular-nums"
+                >
+                    {{ successRemainingSeconds }}s
+                </span>
+
+                <button
+                    type="button"
+                    @click="dismissSuccessBanner"
+                    aria-label="Dismiss confirmation"
+                    class="p-1 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+                >
+                    <X class="w-3.5 h-3.5" />
+                </button>
+            </div>
         </div>
 
         <!-- Grouped Attendance Telemetry Strip (3 Columns) -->
