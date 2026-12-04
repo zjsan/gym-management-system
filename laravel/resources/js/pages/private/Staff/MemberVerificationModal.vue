@@ -2,7 +2,7 @@
     <AlertDialog :open="isOpen" @update:open="handleClose">
         <AlertDialogContent
             v-if="member"
-            class="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-[460px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 gap-0 shadow-xl overflow-hidden text-[#252A2D]"
+            class="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-[480px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 gap-0 shadow-xl overflow-hidden text-[#252A2D]"
         >
             <AlertDialogHeader class="sr-only">
                 <AlertDialogTitle>
@@ -16,11 +16,11 @@
 
             <!-- Profile Hero -->
             <div
-                class="relative h-[108px] sm:h-[124px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
+                class="relative h-[132px] sm:h-[156px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
             >
                 <!-- Membership Number (Top Left) -->
                 <span
-                    class="absolute left-4 sm:left-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
+                    class="absolute left-4 sm:left-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/95 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
                 >
                     {{ member.membership_no }}
                 </span>
@@ -28,14 +28,14 @@
                 <!-- Entry Method Pill (Top Right) -->
                 <span
                     v-if="entryMethod"
-                    class="absolute right-4 sm:right-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] capitalize"
+                    class="absolute right-4 sm:right-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/95 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] capitalize"
                 >
                     {{ entryMethod.replace("_", " ") }}
                 </span>
 
-                <!-- Centered Overlapping Portrait -->
+                <!-- Larger Centered Overlapping Portrait -->
                 <div
-                    class="absolute left-1/2 top-6 sm:top-7 -translate-x-1/2 w-[108px] h-[108px] sm:w-[124px] sm:h-[124px] rounded-xl bg-[#EAE8E5] border-2 border-white overflow-hidden shadow-sm"
+                    class="absolute left-1/2 top-7 sm:top-8 -translate-x-1/2 w-36 h-36 sm:w-44 sm:h-44 rounded-xl bg-[#EAE8E5] border-2 border-white overflow-hidden shadow-sm"
                 >
                     <img
                         v-if="member.photo_url && !imageFailed"
@@ -49,20 +49,20 @@
                         v-else
                         class="w-full h-full flex flex-col items-center justify-center text-[#879198] gap-1.5"
                     >
-                        <User class="w-8 h-8 sm:w-9 sm:h-9 stroke-[1.25]" />
-                        <span class="text-[10px] font-medium"> No Photo </span>
+                        <User class="w-10 h-10 sm:w-12 sm:h-12 stroke-[1.25]" />
+                        <span class="text-[11px] font-medium"> No Photo </span>
                     </div>
                 </div>
             </div>
 
             <!-- Verification Content -->
             <div
-                class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pt-9 sm:pt-11 pb-5"
+                class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pt-14 sm:pt-16 pb-5"
             >
                 <!-- Member Identity -->
                 <div class="text-center space-y-1.5">
                     <h2
-                        class="text-[19px] font-semibold tracking-[-0.4px] leading-tight text-[#252A2D] break-words"
+                        class="text-[20px] font-semibold tracking-[-0.4px] leading-tight text-[#252A2D] break-words"
                     >
                         {{ displayName }}
                     </h2>
@@ -140,21 +140,23 @@
                     </div>
                 </div>
 
-                <!-- Expired Warning Notice -->
+                <!-- Clean SaaS Expired Notice -->
                 <div
                     v-if="!member.is_active"
-                    class="mt-3.5 flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-red-50/70 border border-red-200/80 text-red-900"
+                    class="mt-3.5 flex items-start gap-3 px-3.5 py-3 rounded-lg bg-[#F5F5F4]/70 border border-[#D9DEDF]"
                 >
-                    <AlertTriangle
-                        class="w-4 h-4 text-red-600 shrink-0 mt-0.5"
-                    />
-                    <div class="text-xs leading-snug">
-                        <p class="font-semibold text-red-800">
-                            Check-in blocked
+                    <div
+                        class="w-6 h-6 rounded-md bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0 mt-0.5"
+                    >
+                        <Clock class="w-3.5 h-3.5" />
+                    </div>
+                    <div class="min-w-0 text-xs leading-relaxed">
+                        <p class="font-medium text-[#252A2D]">
+                            Membership expired
                         </p>
-                        <p class="text-[11px] text-red-700 mt-0.5">
-                            This membership has expired. Renew the pass or
-                            record a walk-in entry instead.
+                        <p class="text-[11px] text-[#697078] mt-0.5">
+                            Renew this member's plan or log a walk-in guest
+                            entry to allow floor access.
                         </p>
                     </div>
                 </div>
@@ -163,7 +165,7 @@
                 <div
                     v-if="attendanceStore.errorMessage"
                     role="alert"
-                    class="mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-red-50/80 border border-red-200 text-red-700 text-xs"
+                    class="mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-red-50/70 border border-red-200/80 text-red-700 text-xs"
                 >
                     <AlertCircle class="w-4 h-4 text-red-600 shrink-0" />
                     <span class="font-medium">{{
@@ -214,7 +216,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useAttendanceStore } from "@/stores/attendance";
 import {
     AlertDialog,
@@ -226,7 +228,7 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-vue-next";
+import { AlertCircle, CheckCircle2, Clock, User } from "lucide-vue-next";
 
 const props = defineProps({
     open: {
