@@ -143,20 +143,30 @@
                 <!-- Clean SaaS Expired Notice -->
                 <div
                     v-if="!member.is_active"
-                    class="mt-3.5 flex items-start gap-3 px-3.5 py-3 rounded-lg bg-[#F5F5F4]/70 border border-[#D9DEDF]"
+                    class="mt-3.5 flex items-start gap-3 p-3.5 rounded-xl bg-[#F5F5F4]/80 border border-[#D9DEDF]"
                 >
                     <div
-                        class="w-6 h-6 rounded-md bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0 mt-0.5"
+                        class="w-7 h-7 rounded-lg bg-white border border-[#D9DEDF] text-[#252A2D] flex items-center justify-center shrink-0 shadow-2xs"
                     >
-                        <Clock class="w-3.5 h-3.5" />
+                        <ShieldAlert class="w-3.5 h-3.5 text-[#697078]" />
                     </div>
-                    <div class="min-w-0 text-xs leading-relaxed">
-                        <p class="font-medium text-[#252A2D]">
-                            Membership expired
-                        </p>
-                        <p class="text-[11px] text-[#697078] mt-0.5">
-                            Renew this member's plan or log a walk-in guest
-                            entry to allow floor access.
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"
+                            />
+                            <p
+                                class="text-xs font-semibold tracking-tight text-[#252A2D]"
+                            >
+                                Membership expired
+                            </p>
+                        </div>
+                        <p
+                            class="text-[11px] text-[#697078] leading-relaxed mt-1"
+                        >
+                            Check-in is disabled. Renew this member&apos;s plan
+                            or record a walk-in guest entry for floor access.
                         </p>
                     </div>
                 </div>
@@ -228,7 +238,7 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import { AlertCircle, CheckCircle2, Clock, User } from "lucide-vue-next";
+import { AlertCircle, CheckCircle2, ShieldAlert, User } from "lucide-vue-next";
 
 const props = defineProps({
     open: {
