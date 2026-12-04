@@ -1,107 +1,212 @@
 <template>
     <AlertDialog :open="isOpen" @update:open="handleClose">
-        <AlertDialogContent class="sm:max-w-[425px]">
-            <AlertDialogHeader>
-                <AlertDialogTitle>Member Verification</AlertDialogTitle>
+        <AlertDialogContent
+            v-if="member"
+            class="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-[460px] max-h-[90dvh] flex flex-col bg-white border border-[#D9DEDF] rounded-2xl p-0 gap-0 shadow-xl overflow-hidden text-[#252A2D]"
+        >
+            <AlertDialogHeader class="sr-only">
+                <AlertDialogTitle>
+                    {{ displayName }} — Member Verification
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                    Verify member identity before confirming check-in.
+                    Verify member identity and active pass standing before
+                    confirming check-in.
                 </AlertDialogDescription>
             </AlertDialogHeader>
 
-            <!-- Member Details Card -->
+            <!-- Profile Hero -->
             <div
-                v-if="member"
-                class="flex flex-col items-center py-4 space-y-3"
+                class="relative h-[108px] sm:h-[124px] shrink-0 bg-[#F5F5F4] border-b border-[#D9DEDF]/70"
             >
-                <!-- Photo with Avatar Fallback -->
-                <div class="relative w-28 h-28">
+                <!-- Membership Number (Top Left) -->
+                <span
+                    class="absolute left-4 sm:left-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
+                >
+                    {{ member.membership_no }}
+                </span>
+
+                <!-- Entry Method Pill (Top Right) -->
+                <span
+                    v-if="entryMethod"
+                    class="absolute right-4 sm:right-5 top-4 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] capitalize"
+                >
+                    {{ entryMethod.replace("_", " ") }}
+                </span>
+
+                <!-- Centered Overlapping Portrait -->
+                <div
+                    class="absolute left-1/2 top-6 sm:top-7 -translate-x-1/2 w-[108px] h-[108px] sm:w-[124px] sm:h-[124px] rounded-xl bg-[#EAE8E5] border-2 border-white overflow-hidden shadow-sm"
+                >
                     <img
-                        v-if="member.photo_url"
+                        v-if="member.photo_url && !imageFailed"
                         :src="member.photo_url"
-                        :alt="member.full_name"
-                        class="w-full h-full object-cover rounded-full border-2 border-border shadow-sm"
+                        :alt="displayName"
+                        @error="imageFailed = true"
+                        class="w-full h-full object-cover object-center"
                     />
+
                     <div
                         v-else
-                        class="w-full h-full rounded-full bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground border-2 border-border"
+                        class="w-full h-full flex flex-col items-center justify-center text-[#879198] gap-1.5"
                     >
-                        {{ member.full_name.charAt(0) }}
+                        <User class="w-8 h-8 sm:w-9 sm:h-9 stroke-[1.25]" />
+                        <span class="text-[10px] font-medium"> No Photo </span>
                     </div>
-
-                    <!-- Active/Expired Badge -->
-                    <span
-                        class="absolute bottom-0 right-0 px-2 py-0.5 text-[10px] font-bold uppercase rounded-full text-white shadow-sm"
-                        :class="
-                            member.is_active
-                                ? 'bg-emerald-600'
-                                : 'bg-destructive'
-                        "
-                    >
-                        {{ member.is_active ? "Active" : "Expired" }}
-                    </span>
-                </div>
-
-                <!-- Member Info -->
-                <div class="text-center">
-                    <h3 class="text-lg font-bold text-foreground">
-                        {{ member.full_name }}
-                    </h3>
-                    <p class="text-xs font-mono text-muted-foreground">
-                        {{ member.membership_no }}
-                    </p>
-                </div>
-
-                <!-- Membership Dates -->
-                <div
-                    class="w-full bg-muted/50 p-3 rounded-lg border text-xs space-y-1 mt-2"
-                >
-                    <div class="flex justify-between">
-                        <span class="text-muted-foreground">Start Date:</span>
-                        <span class="font-medium text-foreground">{{
-                            member.membership_start
-                        }}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-muted-foreground"
-                            >Expiration Date:</span
-                        >
-                        <span class="font-medium text-foreground">{{
-                            member.membership_end
-                        }}</span>
-                    </div>
-                </div>
-
-                <!-- Error Message in Modal -->
-                <div
-                    v-if="attendanceStore.errorMessage"
-                    class="w-full p-2.5 bg-destructive/10 text-destructive text-xs rounded-md"
-                >
-                    {{ attendanceStore.errorMessage }}
                 </div>
             </div>
 
-            <AlertDialogFooter>
+            <!-- Verification Content -->
+            <div
+                class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pt-9 sm:pt-11 pb-5"
+            >
+                <!-- Member Identity -->
+                <div class="text-center space-y-1.5">
+                    <h2
+                        class="text-[19px] font-semibold tracking-[-0.4px] leading-tight text-[#252A2D] break-words"
+                    >
+                        {{ displayName }}
+                    </h2>
+
+                    <div
+                        class="flex items-center justify-center flex-wrap gap-x-2 gap-y-1"
+                    >
+                        <p
+                            v-if="member.gender || member.age"
+                            class="text-[12px] text-[#697078] capitalize"
+                        >
+                            {{ member.gender || "Member" }}
+                            <span v-if="member.age">
+                                · {{ member.age }} yrs</span
+                            >
+                        </p>
+
+                        <!-- Membership Status Pill -->
+                        <span
+                            :class="[
+                                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border',
+                                member.is_active
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                    : 'bg-red-50 text-red-600 border-red-200/80',
+                            ]"
+                        >
+                            <span
+                                :class="[
+                                    'w-1.5 h-1.5 rounded-full',
+                                    member.is_active
+                                        ? 'bg-emerald-600'
+                                        : 'bg-red-500',
+                                ]"
+                            />
+                            {{
+                                member.is_active
+                                    ? "Active Pass"
+                                    : "Expired Pass"
+                            }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Membership Dates (2-Column Divided Grid) -->
+                <div
+                    class="mt-4 grid grid-cols-2 divide-x divide-[#D9DEDF] rounded-lg border border-[#D9DEDF] bg-[#F5F5F4]/50 overflow-hidden"
+                >
+                    <!-- Membership Started -->
+                    <div class="min-w-0 px-3.5 py-3">
+                        <p class="text-[10px] text-[#697078] font-medium mb-1">
+                            Membership Started
+                        </p>
+                        <p
+                            class="text-xs font-semibold text-[#252A2D] tabular-nums"
+                        >
+                            {{ member.membership_start || "—" }}
+                        </p>
+                    </div>
+
+                    <!-- Membership Expires -->
+                    <div class="min-w-0 px-3.5 py-3">
+                        <p class="text-[10px] text-[#697078] font-medium mb-1">
+                            Membership Expires
+                        </p>
+                        <p
+                            :class="[
+                                'text-xs font-semibold tabular-nums',
+                                !member.is_active
+                                    ? 'text-red-600'
+                                    : 'text-[#252A2D]',
+                            ]"
+                        >
+                            {{ member.membership_end || "—" }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Expired Warning Notice -->
+                <div
+                    v-if="!member.is_active"
+                    class="mt-3.5 flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-red-50/70 border border-red-200/80 text-red-900"
+                >
+                    <AlertTriangle
+                        class="w-4 h-4 text-red-600 shrink-0 mt-0.5"
+                    />
+                    <div class="text-xs leading-snug">
+                        <p class="font-semibold text-red-800">
+                            Check-in blocked
+                        </p>
+                        <p class="text-[11px] text-red-700 mt-0.5">
+                            This membership has expired. Renew the pass or
+                            record a walk-in entry instead.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- API / Store Error Message -->
+                <div
+                    v-if="attendanceStore.errorMessage"
+                    role="alert"
+                    class="mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-red-50/80 border border-red-200 text-red-700 text-xs"
+                >
+                    <AlertCircle class="w-4 h-4 text-red-600 shrink-0" />
+                    <span class="font-medium">{{
+                        attendanceStore.errorMessage
+                    }}</span>
+                </div>
+            </div>
+
+            <!-- Anchored Footer -->
+            <AlertDialogFooter
+                class="px-5 sm:px-6 py-3.5 bg-[#F5F5F4]/60 border-t border-[#D9DEDF] flex-row items-center justify-end gap-2"
+            >
                 <AlertDialogCancel
+                    type="button"
                     :disabled="attendanceStore.isLoading"
                     @click="handleClose"
+                    class="mt-0 h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F5F4] border border-[#D9DEDF] text-[#252A2D] text-xs font-medium shadow-none transition-colors cursor-pointer"
                 >
                     Cancel
                 </AlertDialogCancel>
 
                 <AlertDialogAction
-                    @click="handleConfirmCheckIn"
-                    :disabled="!member?.is_active || attendanceStore.isLoading"
-                    :class="
-                        !member?.is_active
-                            ? 'bg-muted text-muted-foreground cursor-not-allowed hover:bg-muted'
-                            : ''
-                    "
+                    type="button"
+                    @click.prevent="handleConfirmCheckIn"
+                    :disabled="!member.is_active || attendanceStore.isLoading"
+                    :class="[
+                        'h-9 px-4 rounded-lg text-xs font-semibold shadow-none transition-colors',
+                        !member.is_active
+                            ? 'bg-[#EAE8E5] text-[#879198] border border-[#D9DEDF] cursor-not-allowed hover:bg-[#EAE8E5]'
+                            : 'bg-[#252A2D] hover:bg-[#181B1D] text-white cursor-pointer',
+                    ]"
                 >
-                    {{
-                        attendanceStore.isLoading
-                            ? "Checking in..."
-                            : "Confirm Check-In"
-                    }}
+                    <CheckCircle2
+                        v-if="!attendanceStore.isLoading && member.is_active"
+                        class="w-3.5 h-3.5 mr-1.5"
+                    />
+                    <span>
+                        {{
+                            attendanceStore.isLoading
+                                ? "Confirming..."
+                                : "Confirm Check-In"
+                        }}
+                    </span>
                 </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
@@ -121,6 +226,7 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-vue-next";
 
 const props = defineProps({
     open: {
