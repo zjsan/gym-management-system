@@ -270,8 +270,11 @@ const isOpen = computed({
 //watcher to reset imageFailed when member changes
 watch(
     () => props.member,
-    () => {
+    (newMember) => {
         imageFailed.value = false;
+        if (newMember && typeof attendanceStore.clearStatus === "function") {
+            attendanceStore.clearStatus();
+        }
     },
 );
 
