@@ -205,7 +205,7 @@
                         type="button"
                         variant="outline"
                         size="sm"
-                        @click="paymentStore.exportPayments"
+                        @click="handleExportCsv()"
                         class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] justify-center gap-1.5 cursor-pointer"
                     >
                         <Download class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
