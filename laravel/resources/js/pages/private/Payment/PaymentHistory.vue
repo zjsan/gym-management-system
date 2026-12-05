@@ -186,15 +186,18 @@
                 </div>
 
                 <!-- Right Actions: Reset + Export CSV + Print + Email Summary -->
-                <div class="flex items-center flex-wrap gap-2">
+                <!-- Responsive 2-col on mobile, inline flex wrap on sm+ -->
+                <div
+                    class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full xl:w-auto shrink-0"
+                >
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         @click="handleResetFilters"
-                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-600 hover:text-[#0F1115] gap-1.5 cursor-pointer"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-600 hover:text-[#0F1115] justify-center gap-1.5 cursor-pointer"
                     >
-                        <RotateCcw class="w-3.5 h-3.5 text-zinc-500" />
+                        <RotateCcw class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span>Reset</span>
                     </Button>
 
@@ -203,9 +206,9 @@
                         variant="outline"
                         size="sm"
                         @click="paymentStore.exportPayments"
-                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] gap-1.5 cursor-pointer"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] justify-center gap-1.5 cursor-pointer"
                     >
-                        <Download class="w-3.5 h-3.5 text-zinc-500" />
+                        <Download class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span>Export CSV</span>
                     </Button>
 
@@ -214,9 +217,9 @@
                         variant="outline"
                         size="sm"
                         @click="isSummaryModalOpen = true"
-                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] gap-1.5 cursor-pointer"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] justify-center gap-1.5 cursor-pointer"
                     >
-                        <Printer class="w-3.5 h-3.5 text-zinc-500" />
+                        <Printer class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span>Print Summary</span>
                     </Button>
 
@@ -224,9 +227,9 @@
                         type="button"
                         size="sm"
                         @click="showEmailModal = true"
-                        class="h-9 px-3.5 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 gap-1.5 transition-all cursor-pointer"
+                        class="h-9 px-3.5 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 justify-center gap-1.5 transition-all cursor-pointer"
                     >
-                        <Mail class="w-3.5 h-3.5" />
+                        <Mail class="w-3.5 h-3.5 shrink-0" />
                         <span>Email Summary</span>
                     </Button>
                 </div>
