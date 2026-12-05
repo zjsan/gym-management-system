@@ -143,7 +143,7 @@
                         />
                         <Input
                             v-model="paymentStore.filters.search"
-                            @input="handleFilterChange"
+                            @input="handleSearchInput"
                             type="text"
                             placeholder="Search receipt # or customer..."
                             class="pl-8.5 h-9 bg-white border-zinc-200/90 text-xs text-[#0F1115] placeholder:text-zinc-400 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
@@ -205,7 +205,7 @@
                         type="button"
                         variant="outline"
                         size="sm"
-                        @click="handleExportCsv()"
+                        @click="handleExportCsv"
                         class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] justify-center gap-1.5 cursor-pointer"
                     >
                         <Download class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
