@@ -473,7 +473,7 @@
                                     !walkinName.trim() ||
                                     attendanceStore.isLoading
                                 "
-                                class="w-full h-9 rounded-lg text-xs font-semibold flex items-center justify-between px-4 cursor-pointer"
+                                class="w-full h-9 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 flex items-center justify-between px-4 transition-all cursor-pointer disabled:opacity-50"
                             >
                                 <span>
                                     {{
@@ -483,7 +483,7 @@
                                     }}
                                 </span>
                                 <span
-                                    class="px-2 py-0.5 rounded bg-white/15 font-mono text-[11px] tabular-nums"
+                                    class="px-2 py-0.5 rounded bg-black/15 font-mono text-[11px] tabular-nums"
                                 >
                                     ₱{{ formattedWalkInFee }}
                                 </span>
