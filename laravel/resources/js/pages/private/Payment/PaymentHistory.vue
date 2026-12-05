@@ -238,39 +238,48 @@
             <!-- Transaction Table -->
             <div class="w-full overflow-x-auto">
                 <Table
-                    class="w-full min-w-[840px] table-auto text-xs border-collapse"
+                    class="w-full min-w-[1020px] table-fixed text-xs border-collapse"
                 >
+                    <colgroup>
+                        <col class="w-[130px]" />
+                        <col class="w-[230px]" />
+                        <col class="w-[190px]" />
+                        <col class="w-[130px]" />
+                        <col class="w-[170px]" />
+                        <col class="w-[170px]" />
+                    </colgroup>
+
                     <TableHeader
                         class="bg-zinc-50/70 border-b border-zinc-200/80 [&_tr]:border-b-0"
                     >
                         <TableRow class="hover:bg-transparent border-none">
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Receipt #
                             </TableHead>
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Customer
                             </TableHead>
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Category
                             </TableHead>
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Amount
                             </TableHead>
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Processed By
                             </TableHead>
                             <TableHead
-                                class="h-auto py-3 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                                class="h-10 py-2.5 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap"
                             >
                                 Date &amp; Time
                             </TableHead>
@@ -307,10 +316,10 @@
                                             class="h-3.5 w-16 ml-auto bg-zinc-100"
                                         />
                                         <Skeleton
-                                            class="h-3.5 w-24 bg-zinc-100"
+                                            class="h-3.5 w-28 bg-zinc-100"
                                         />
                                         <Skeleton
-                                            class="h-3.5 w-28 ml-auto bg-zinc-100"
+                                            class="h-3.5 w-32 ml-auto bg-zinc-100"
                                         />
                                     </div>
                                 </TableCell>
@@ -355,13 +364,13 @@
                             class="border-zinc-100 hover:bg-zinc-50/80 transition-colors"
                         >
                             <TableCell
-                                class="py-3.5 px-4 sm:px-5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums whitespace-nowrap"
+                                class="py-3.5 px-4 sm:px-5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums truncate"
                             >
                                 {{ p.receipt_no }}
                             </TableCell>
 
                             <TableCell
-                                class="py-3.5 px-4 sm:px-5 font-medium text-[#0F1115]"
+                                class="py-3.5 px-4 sm:px-5 font-medium text-[#0F1115] truncate"
                             >
                                 <template v-if="p.member">
                                     <span>
@@ -410,7 +419,7 @@
                             </TableCell>
 
                             <TableCell
-                                class="py-3.5 px-4 sm:px-5 text-zinc-600 whitespace-nowrap"
+                                class="py-3.5 px-4 sm:px-5 text-left text-zinc-600 truncate"
                             >
                                 {{ formatStaffName(p) }}
                             </TableCell>
