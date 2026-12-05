@@ -1,114 +1,109 @@
 <template>
     <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 print:p-0 print:bg-white print:static"
+        @click.self="emit('close')"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 print:p-0 print:bg-white print:static"
     >
         <!-- Modal Container -->
         <div
-            class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col print:shadow-none print:max-w-full print:w-full print:h-auto print:max-h-none"
+            class="bg-white border border-zinc-200/90 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden text-[#0F1115] print:border-0 print:shadow-none print:rounded-none print:max-w-full print:w-full print:h-auto print:max-h-none print:overflow-visible"
         >
             <!-- Modal Header (Hidden during Print) -->
             <div
-                class="p-4 border-b flex items-center justify-between print:hidden"
+                class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between gap-3 print:hidden"
             >
-                <h2 class="text-lg font-bold text-gray-800">
-                    Print Sales Summary
-                </h2>
-                <button
-                    @click="emit('close')"
-                    class="text-gray-400 hover:text-gray-600 text-xl font-bold"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <!-- Period Selection Controls (Hidden during Print) -->
-            <div
-                class="p-4 bg-gray-50 border-b flex items-center justify-between print:hidden"
-            >
-                <div class="flex gap-2">
-                    <button
-                        @click="changePeriod('today')"
-                        :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'today'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
-                        ]"
+                <div class="flex items-center gap-2.5">
+                    <div
+                        class="w-8 h-8 rounded-lg bg-zinc-100 text-[#0F1115] flex items-center justify-center shrink-0"
                     >
-                        Today
-                    </button>
-                    <button
-                        @click="changePeriod('weekly')"
-                        :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'weekly'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
-                        ]"
-                    >
-                        This Week
-                    </button>
-                    <button
-                        @click="changePeriod('monthly')"
-                        :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'monthly'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
-                        ]"
-                    >
-                        This Month
-                    </button>
+                        <FileSpreadsheet class="w-4 h-4" />
+                    </div>
+                    <div>
+                        <h2
+                            class="text-sm font-bold tracking-tight text-[#0F1115]"
+                        >
+                            Print Sales Summary
+                        </h2>
+                        <p class="text-[11px] text-zinc-500">
+                            Preview and print period collection totals
+                        </p>
+                    </div>
                 </div>
 
                 <button
-                    @click="handlePrint"
-                    :disabled="paymentStore.loading"
-                    class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-sm transition"
+                    type="button"
+                    @click="emit('close')"
+                    aria-label="Close sales summary modal"
+                    class="p-1.5 rounded-lg text-zinc-400 hover:text-[#0F1115] hover:bg-zinc-100 transition-colors cursor-pointer"
                 >
-                    <svg
-                        class="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-                        />
-                    </svg>
-                    Print Report
+                    <X class="w-4 h-4" />
                 </button>
+            </div>
+
+            <!-- Period Selection & Print Controls (Hidden during Print) -->
+            <div
+                class="px-5 py-3 bg-zinc-50/70 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3 print:hidden"
+            >
+                <div
+                    role="group"
+                    aria-label="Report period"
+                    class="inline-flex items-center p-1 rounded-lg bg-zinc-100 border border-zinc-200/70"
+                >
+                    <button
+                        v-for="item in periodOptions"
+                        :key="item.value"
+                        type="button"
+                        @click="changePeriod(item.value)"
+                        :class="[
+                            'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                            period === item.value
+                                ? 'bg-white text-[#0F1115] shadow-2xs ring-1 ring-zinc-200/80'
+                                : 'text-zinc-500 hover:text-[#0F1115]',
+                        ]"
+                    >
+                        {{ item.label }}
+                    </button>
+                </div>
+
+                <Button
+                    type="button"
+                    size="sm"
+                    @click="handlePrint"
+                    :disabled="
+                        paymentStore.loading || !paymentStore.salesReportData
+                    "
+                    class="h-8 px-3.5 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                >
+                    <Printer class="w-3.5 h-3.5" />
+                    <span>Print Report</span>
+                </Button>
             </div>
 
             <!-- Printable Report Content -->
             <div
-                class="p-6 overflow-y-auto space-y-6 text-gray-800 print:overflow-visible print:p-0"
                 id="printable-sales-report"
+                class="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-5 text-[#0F1115] print:overflow-visible print:p-0"
             >
                 <div
                     v-if="paymentStore.loading"
-                    class="py-12 text-center text-gray-400 text-sm"
+                    class="py-12 text-center text-zinc-400 text-xs font-medium"
                 >
                     Generating sales report...
                 </div>
 
                 <template v-else-if="paymentStore.salesReportData">
-                    <!-- Printable Header -->
-                    <div class="border-b pb-4 text-center">
+                    <!-- Report Header -->
+                    <div class="border-b border-zinc-200 pb-4 text-center">
                         <h1
-                            class="text-xl font-bold uppercase tracking-wide text-gray-900"
+                            class="text-lg font-extrabold uppercase tracking-wide text-[#0F1115]"
                         >
                             Imaq - Gym Management System
                         </h1>
-                        <p class="text-xs text-gray-500 mt-0.5">
-                            Financial Collection & Sales Summary Report
+                        <p class="text-xs text-zinc-500 mt-0.5">
+                            Financial Collection &amp; Sales Summary Report
                         </p>
                         <div
-                            class="mt-3 inline-block px-3 py-1 bg-gray-100 rounded-full text-xs font-semibold text-gray-700 print:bg-transparent print:p-0"
+                            class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200/80 text-[11px] font-semibold text-zinc-700 print:bg-transparent print:border-zinc-300"
                         >
                             Coverage:
                             {{ paymentStore.salesReportData.period_label }}
@@ -117,16 +112,16 @@
 
                     <!-- Key Totals -->
                     <div
-                        class="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border print:bg-transparent print:border-gray-300"
+                        class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 bg-zinc-50/70 rounded-xl border border-zinc-200 overflow-hidden print:bg-transparent print:border-zinc-300"
                     >
-                        <div>
+                        <div class="p-4">
                             <p
-                                class="text-xs text-gray-500 uppercase font-semibold"
+                                class="text-[11px] text-zinc-500 uppercase font-semibold tracking-wider"
                             >
                                 Total Cash Revenue
                             </p>
                             <p
-                                class="text-2xl font-extrabold text-emerald-600 print:text-gray-900"
+                                class="text-2xl font-extrabold text-[#0F1115] tabular-nums tracking-tight mt-1"
                             >
                                 {{
                                     formatCurrency(
@@ -136,18 +131,25 @@
                                 }}
                             </p>
                         </div>
-                        <div>
+
+                        <div class="p-4">
                             <p
-                                class="text-xs text-gray-500 uppercase font-semibold"
+                                class="text-[11px] text-zinc-500 uppercase font-semibold tracking-wider"
                             >
                                 Total Transactions
                             </p>
-                            <p class="text-2xl font-bold text-gray-800">
+                            <p
+                                class="text-2xl font-extrabold text-[#0F1115] tabular-nums tracking-tight mt-1"
+                            >
                                 {{
                                     paymentStore.salesReportData
                                         .total_transactions
                                 }}
-                                receipts
+                                <span
+                                    class="text-xs font-semibold text-zinc-500"
+                                >
+                                    receipts
+                                </span>
                             </p>
                         </div>
                     </div>
@@ -155,37 +157,51 @@
                     <!-- Revenue Category Breakdown -->
                     <div>
                         <h3
-                            class="text-xs font-bold uppercase text-gray-500 tracking-wider mb-2"
+                            class="text-[11px] font-bold uppercase text-zinc-500 tracking-wider mb-2"
                         >
                             Revenue Breakdown by Category
                         </h3>
                         <table
-                            class="w-full text-left text-xs border border-gray-200"
+                            class="w-full text-left text-xs border border-zinc-200 border-collapse"
                         >
                             <thead
-                                class="bg-gray-100 border-b text-gray-600 font-semibold print:bg-gray-50"
+                                class="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold"
                             >
                                 <tr>
-                                    <th class="p-2 border-r">Category</th>
-                                    <th class="p-2 border-r text-center">
+                                    <th
+                                        class="py-2 px-3 border-r border-zinc-200"
+                                    >
+                                        Category
+                                    </th>
+                                    <th
+                                        class="py-2 px-3 border-r border-zinc-200 text-center"
+                                    >
                                         Count
                                     </th>
-                                    <th class="p-2 text-right">Subtotal</th>
+                                    <th class="py-2 px-3 text-right">
+                                        Subtotal
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody class="divide-y divide-zinc-200">
                                 <tr
                                     v-for="(item, key) in paymentStore
                                         .salesReportData.category_breakdown"
                                     :key="key"
                                 >
-                                    <td class="p-2 border-r font-medium">
+                                    <td
+                                        class="py-2 px-3 border-r border-zinc-200 font-medium text-[#0F1115]"
+                                    >
                                         {{ item.label }}
                                     </td>
-                                    <td class="p-2 border-r text-center">
+                                    <td
+                                        class="py-2 px-3 border-r border-zinc-200 text-center tabular-nums text-zinc-700"
+                                    >
                                         {{ item.count }}
                                     </td>
-                                    <td class="p-2 text-right font-bold">
+                                    <td
+                                        class="py-2 px-3 text-right font-bold tabular-nums text-[#0F1115]"
+                                    >
                                         {{ formatCurrency(item.total) }}
                                     </td>
                                 </tr>
@@ -197,45 +213,55 @@
                     <div
                         v-if="
                             paymentStore.salesReportData.cashier_breakdown
-                                .length > 0
+                                ?.length > 0
                         "
                     >
                         <h3
-                            class="text-xs font-bold uppercase text-gray-500 tracking-wider mb-2"
+                            class="text-[11px] font-bold uppercase text-zinc-500 tracking-wider mb-2"
                         >
                             Staff Collections
                         </h3>
                         <table
-                            class="w-full text-left text-xs border border-gray-200"
+                            class="w-full text-left text-xs border border-zinc-200 border-collapse"
                         >
                             <thead
-                                class="bg-gray-100 border-b text-gray-600 font-semibold print:bg-gray-50"
+                                class="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold"
                             >
                                 <tr>
-                                    <th class="p-2 border-r">
+                                    <th
+                                        class="py-2 px-3 border-r border-zinc-200"
+                                    >
                                         Staff / Cashier
                                     </th>
-                                    <th class="p-2 border-r text-center">
+                                    <th
+                                        class="py-2 px-3 border-r border-zinc-200 text-center"
+                                    >
                                         Receipts Handled
                                     </th>
-                                    <th class="p-2 text-right">
+                                    <th class="py-2 px-3 text-right">
                                         Total Processed
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody class="divide-y divide-zinc-200">
                                 <tr
                                     v-for="(cashier, idx) in paymentStore
                                         .salesReportData.cashier_breakdown"
                                     :key="idx"
                                 >
-                                    <td class="p-2 border-r font-medium">
+                                    <td
+                                        class="py-2 px-3 border-r border-zinc-200 font-medium text-[#0F1115]"
+                                    >
                                         {{ cashier.staff_name }}
                                     </td>
-                                    <td class="p-2 border-r text-center">
+                                    <td
+                                        class="py-2 px-3 border-r border-zinc-200 text-center tabular-nums text-zinc-700"
+                                    >
                                         {{ cashier.count }}
                                     </td>
-                                    <td class="p-2 text-right font-bold">
+                                    <td
+                                        class="py-2 px-3 text-right font-bold tabular-nums text-[#0F1115]"
+                                    >
                                         {{ formatCurrency(cashier.total) }}
                                     </td>
                                 </tr>
@@ -245,43 +271,37 @@
 
                     <!-- Footer Sign-off Block for Print Filing -->
                     <div
-                        class="pt-8 grid grid-cols-2 gap-8 text-xs text-gray-600 border-t print:mt-12"
+                        class="pt-6 grid grid-cols-2 gap-8 text-xs text-zinc-600 border-t border-zinc-200 print:mt-10"
                     >
-                        <!-- Prepared By Block -->
                         <div>
-                            <p class="font-semibold text-gray-700">
+                            <p class="font-semibold text-zinc-700">
                                 Prepared By:
                             </p>
-
-                            <!-- Container for name and line to keep them tightly bound -->
                             <div class="mt-8 w-48 text-center">
-                                <p class="font-bold text-gray-900 pb-1">
+                                <p class="font-bold text-[#0F1115] pb-1">
                                     {{ formattedStaffName }}
                                 </p>
                                 <div
-                                    class="border-b border-gray-400 w-full"
+                                    class="border-b border-zinc-400 w-full"
                                 ></div>
-                                <p class="text-[8px] text-gray-400 mt-1">
+                                <p class="text-[9px] text-zinc-400 mt-1">
                                     Cashier / Staff Signature Over Printed Name
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Verified By Block -->
                         <div>
-                            <p class="font-semibold text-gray-700">
+                            <p class="font-semibold text-zinc-700">
                                 Verified By:
                             </p>
-
-                            <!-- Container for name and line to keep them tightly bound -->
                             <div class="mt-8 w-48 text-center">
-                                <p class="font-bold text-gray-900 pb-1">
+                                <p class="font-bold text-[#0F1115] pb-1">
                                     {{ gymManagerName }}
                                 </p>
                                 <div
-                                    class="border-b border-gray-400 w-full"
+                                    class="border-b border-zinc-400 w-full"
                                 ></div>
-                                <p class="text-[8px] text-gray-400 mt-1">
+                                <p class="text-[9px] text-zinc-400 mt-1">
                                     Gym Manager Signature Over Printed Name
                                 </p>
                             </div>
@@ -289,7 +309,7 @@
                     </div>
 
                     <!-- Report Metadata -->
-                    <div class="text-[10px] text-gray-400 text-center pt-2">
+                    <div class="text-[10px] text-zinc-400 text-center pt-1">
                         Report generated on
                         {{ paymentStore.salesReportData.generated_at }}
                     </div>
@@ -298,97 +318,115 @@
         </div>
     </div>
 </template>
+
 <script setup>
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, onBeforeUnmount } from "vue";
 import { usePaymentStore } from "@/stores/paymentStore";
 import { useAuthStore } from "@/stores/auth";
+import { Button } from "@/components/ui/button";
+import { FileSpreadsheet, Printer, X } from "lucide-vue-next";
 
 const props = defineProps({
-    isOpen: Boolean,
+    isOpen: {
+        type: Boolean,
+        required: true,
+    },
 });
 
-const gymManagerName = ref("John Doe"); // Replace with actual gym manager's name if available
 const emit = defineEmits(["close"]);
 
 const paymentStore = usePaymentStore();
 const authStore = useAuthStore();
-const period = ref("today");
 
-// Helper function to format numbers as Philippine Peso
+const periodOptions = [
+    { value: "today", label: "Today" },
+    { value: "weekly", label: "This Week" },
+    { value: "monthly", label: "This Month" },
+];
+
+const period = ref("today");
+const gymManagerName = ref("John Doe");
+
 const formatCurrency = (value) => {
-    if (value === undefined || value === null) return "₱0.00";
-    return Number(value).toLocaleString("en-PH", {
+    const num = Number(value);
+    const safeNum = Number.isFinite(num) ? num : 0;
+    return safeNum.toLocaleString("en-PH", {
         style: "currency",
         currency: "PHP",
     });
 };
 
-// Safely compute the logged-in staff name
 const formattedStaffName = computed(() => {
     const user = authStore.user;
-    if (user?.first_name && user?.last_name) {
-        return `${user.first_name} ${user.last_name}`;
-    }
-    return user?.name || "Authorized Staff";
+    const fullName = [user?.first_name, user?.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+    return fullName || user?.name || "Authorized Staff";
 });
 
 const changePeriod = (newPeriod) => {
+    if (period.value === newPeriod && paymentStore.salesReportData) return;
     period.value = newPeriod;
     paymentStore.fetchSalesSummary(period.value);
 };
 
 const handlePrint = () => {
-    // Set custom text for the browser's print header/title
+    const previousTitle = document.title;
     document.title = "Imaq - Gym Management System";
-
     window.print();
+    document.title = previousTitle;
+};
+
+const handleKeydown = (event) => {
+    if (event.key === "Escape" && props.isOpen) {
+        emit("close");
+    }
 };
 
 watch(
     () => props.isOpen,
     (newVal) => {
         if (newVal) {
+            window.addEventListener("keydown", handleKeydown);
             paymentStore.fetchSalesSummary(period.value);
+        } else {
+            window.removeEventListener("keydown", handleKeydown);
         }
     },
+    { immediate: true },
 );
+
+onBeforeUnmount(() => {
+    window.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <style>
 @media print {
-    /* Define page size and strict margins to prevent overflow */
     @page {
         size: portrait;
         margin: 10mm;
     }
 
-    /* Force the page wrapper to strictly lock to 100% height */
-    html,
-    body {
-        height: 100% !important;
-        overflow: hidden !important;
-        margin: 0 !important;
-        padding: 0 !important;
+    body * {
+        visibility: hidden;
     }
 
-    /* Make only the sales report and its children visible */
     #printable-sales-report,
     #printable-sales-report * {
-        visibility: visible !important;
+        visibility: visible;
     }
 
     #printable-sales-report {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        height: 100% !important; /*Force to container limits */
-        max-height: 100% !important;
-        overflow: hidden !important; /* Prevents layout leaking downward */
-        margin: 0 !important;
-        padding: 0 !important;
-        background: white !important;
-        box-sizing: border-box;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #0f1115;
     }
 }
 </style>
