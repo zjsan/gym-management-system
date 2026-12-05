@@ -1,388 +1,515 @@
 <template>
-    <div class="p-6 space-y-6">
-        <!-- Header -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">
-                    Payment History & Financial Ledger
-                </h1>
-                <p class="text-sm text-gray-500">
-                    Track membership revenue, walk-in collections, and
-                    transaction receipts.
-                </p>
-            </div>
-        </div>
-
-        <!-- Summary Metrics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <!-- Today's Revenue -->
-            <div
-                class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between"
-            >
-                <div>
-                    <p
-                        class="text-xs font-semibold uppercase tracking-wider text-gray-400"
-                    >
-                        Today's Revenue
-                    </p>
-                    <h3 class="text-2xl font-extrabold text-emerald-600 mt-1">
-                        {{
-                            formatCurrency(
-                                paymentStore.summaryData.today_revenue,
-                            )
-                        }}
-                    </h3>
-                </div>
-                <div
-                    class="w-12 h-12 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 font-bold"
-                >
-                    ₱
-                </div>
-            </div>
-
-            <!-- Weekly Revenue -->
-            <div
-                class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between"
-            >
-                <div>
-                    <p
-                        class="text-xs font-semibold uppercase tracking-wider text-gray-400"
-                    >
-                        This Week's Revenue
-                    </p>
-                    <h3 class="text-2xl font-extrabold text-blue-600 mt-1">
-                        {{
-                            formatCurrency(
-                                paymentStore.summaryData.week_revenue,
-                            )
-                        }}
-                    </h3>
-                </div>
-                <div
-                    class="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 font-bold"
-                >
-                    W
-                </div>
-            </div>
-
-            <!-- Monthly Revenue -->
-            <div
-                class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between"
-            >
-                <div>
-                    <p
-                        class="text-xs font-semibold uppercase tracking-wider text-gray-400"
-                    >
-                        This Month's Revenue
-                    </p>
-                    <h3 class="text-2xl font-extrabold text-indigo-600 mt-1">
-                        {{
-                            formatCurrency(
-                                paymentStore.summaryData.month_revenue,
-                            )
-                        }}
-                    </h3>
-                </div>
-                <div
-                    class="w-12 h-12 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600 font-bold"
-                >
-                    M
-                </div>
-            </div>
-        </div>
-
-        <!-- Filter & Search Controls -->
-        <div
-            class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-wrap gap-4 items-center justify-between"
+    <div class="space-y-5">
+        <!-- Grouped Financial Telemetry Strip (3 Columns) -->
+        <Card
+            class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
         >
-            <div class="flex flex-wrap gap-3 items-center flex-1">
-                <!-- Search Input -->
-                <input
-                    v-model="paymentStore.filters.search"
-                    @input="handleFilterChange"
-                    type="text"
-                    placeholder="Search receipt # or customer name..."
-                    class="px-3 py-2 text-sm border rounded-lg w-64 focus:ring-2 focus:ring-emerald-500 outline-none"
-                />
-
-                <!-- Category Dropdown -->
-                <select
-                    v-model="paymentStore.filters.category"
-                    @change="handleFilterChange"
-                    class="px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                >
-                    <option value="">All Categories</option>
-                    <option value="membership_registration">
-                        Registration
-                    </option>
-                    <option value="membership_renewal">Renewal</option>
-                    <option value="walkin_fee">Walk-In Fee</option>
-                </select>
-
-                <!-- Date Range -->
-                <input
-                    v-model="paymentStore.filters.start_date"
-                    @change="handleFilterChange"
-                    type="date"
-                    class="px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                />
-                <span class="text-gray-400 text-xs">to</span>
-                <input
-                    v-model="paymentStore.filters.end_date"
-                    @change="handleFilterChange"
-                    type="date"
-                    class="px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                />
-            </div>
-
-            <!-- Reset Button -->
-            <button
-                @click="handleResetFilters"
-                class="px-3 py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 border rounded-lg hover:bg-gray-50 transition"
+            <div
+                class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-zinc-200/80"
             >
-                Reset Filters
-            </button>
-
-            <!-- Export CSV Button -->
-            <button
-                @click="paymentStore.exportPayments"
-                class="px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg flex items-center gap-1.5 transition"
-            >
-                <svg
-                    class="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                </svg>
-                Export CSV
-            </button>
-
-            <button
-                @click="isSummaryModalOpen = true"
-                class="px-3 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg flex items-center gap-1.5 shadow-sm transition"
-            >
-                <svg
-                    class="w-4 h-4 text-gray-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-                    />
-                </svg>
-                Print Sales Summary
-            </button>
-
-            <button
-                @click="showEmailModal = true"
-                class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-sm transition"
-            >
-                <!-- Email Icon -->
-                <svg
-                    class="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    />
-                </svg>
-                Email Summary
-            </button>
-        </div>
-
-        <!-- Transaction Table -->
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
-        >
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr
-                        class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b"
-                    >
-                        <th class="p-4">Receipt #</th>
-                        <th class="p-4">Customer</th>
-                        <th class="p-4">Category</th>
-                        <th class="p-4">Amount</th>
-                        <th class="p-4">Processed By</th>
-                        <th class="p-4">Date & Time</th>
-                        <!-- <th
-                            class="px-4 py-3 text-right font-semibold text-gray-600"
+                <!-- Today's Revenue -->
+                <div class="p-5 hover:bg-zinc-50/70 transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <span
+                            class="text-xs font-semibold text-zinc-500 tracking-tight"
                         >
-                            Actions
-                        </th> -->
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 text-sm">
-                    <tr v-if="isLoading">
-                        <td colspan="6" class="p-8 text-center text-gray-400">
-                            Loading payment ledger...
-                        </td>
-                    </tr>
-                    <tr v-else-if="paymentStore.payments.length === 0">
-                        <td colspan="6" class="p-8 text-center text-gray-400">
-                            No payment records found.
-                        </td>
-                    </tr>
-                    <tr
-                        v-else
-                        v-for="p in paymentStore.payments"
-                        :key="p.id"
-                        class="hover:bg-gray-50/50 transition"
-                    >
-                        <td
-                            class="p-4 font-mono text-xs font-bold text-gray-700"
-                        >
-                            {{ p.receipt_no }}
-                        </td>
-                        <td class="p-4 font-medium text-gray-900">
-                            <span v-if="p.member"
-                                >{{ p.member.first_name }}
-                                {{ p.member.last_name }} ({{
-                                    p.member.membership_no
-                                }})</span
+                            Today&apos;s Revenue
+                        </span>
+                        <Wallet class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    </div>
+
+                    <div v-if="isLoading" class="mt-2.5 space-y-2">
+                        <Skeleton class="h-7 w-28 bg-zinc-100" />
+                        <Skeleton class="h-3.5 w-32 bg-zinc-100" />
+                    </div>
+                    <template v-else>
+                        <div class="flex items-center gap-2.5 mt-2">
+                            <p
+                                class="text-2xl font-extrabold text-[#0F1115] tabular-nums tracking-tight leading-none"
                             >
-                            <span v-else-if="p.walkin"
-                                >{{ p.walkin.name }} (Walk-in)</span
-                            >
-                            <span v-else class="text-gray-400">N/A</span>
-                        </td>
-                        <td class="p-4">
+                                {{
+                                    formatCurrency(
+                                        paymentStore.summaryData.today_revenue,
+                                    )
+                                }}
+                            </p>
                             <span
-                                class="px-2 py-1 text-xs rounded-full font-medium"
-                                :class="{
-                                    'bg-emerald-100 text-emerald-800':
-                                        p.category ===
-                                        'membership_registration',
-                                    'bg-blue-100 text-blue-800':
-                                        p.category === 'membership_renewal',
-                                    'bg-purple-100 text-purple-800':
-                                        p.category === 'walkin_fee',
-                                }"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15"
                             >
-                                {{ formatCategory(p.category) }}
+                                Daily
                             </span>
-                        </td>
-                        <td class="p-4 font-bold text-gray-900">
-                            {{ formatCurrency(p.amount) }}
-                        </td>
-                        <td class="p-4 text-gray-600">
-                            {{ formatStaffName(p) }}
-                        </td>
-                        <td class="p-4 text-xs text-gray-500">
-                            {{ formatDate(p.paid_at) }}
-                        </td>
-                        <!-- <td class="px-4 py-3 text-right">
-                            <button
-                                @click="openReceiptModal(p)"
-                                class="p-1.5 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition"
-                                title="Print Thermal Receipt"
-                            >
-                                <svg
-                                    class="w-4 h-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-                                    />
-                                </svg>
-                            </button>
-                        </td> -->
-                    </tr>
-                </tbody>
-            </table>
+                        </div>
+                        <p class="text-[11px] text-zinc-500 mt-2">
+                            Settled registrations, renewals &amp; walk-ins
+                        </p>
+                    </template>
+                </div>
 
-            <!-- Pagination Footer using usePagination -->
+                <!-- Weekly Revenue -->
+                <div class="p-5 hover:bg-zinc-50/70 transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <span
+                            class="text-xs font-semibold text-zinc-500 tracking-tight"
+                        >
+                            This Week&apos;s Revenue
+                        </span>
+                        <TrendingUp
+                            class="w-3.5 h-3.5 text-zinc-400 shrink-0"
+                        />
+                    </div>
+
+                    <div v-if="isLoading" class="mt-2.5 space-y-2">
+                        <Skeleton class="h-7 w-28 bg-zinc-100" />
+                        <Skeleton class="h-3.5 w-32 bg-zinc-100" />
+                    </div>
+                    <template v-else>
+                        <div class="flex items-center gap-2.5 mt-2">
+                            <p
+                                class="text-2xl font-extrabold text-[#0F1115] tabular-nums tracking-tight leading-none"
+                            >
+                                {{
+                                    formatCurrency(
+                                        paymentStore.summaryData.week_revenue,
+                                    )
+                                }}
+                            </p>
+                            <span
+                                class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-100 text-zinc-700"
+                            >
+                                7 Days
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500 mt-2">
+                            Rolling weekly collection total
+                        </p>
+                    </template>
+                </div>
+
+                <!-- Monthly Revenue -->
+                <div class="p-5 hover:bg-zinc-50/70 transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <span
+                            class="text-xs font-semibold text-zinc-500 tracking-tight"
+                        >
+                            This Month&apos;s Revenue
+                        </span>
+                        <CalendarRange
+                            class="w-3.5 h-3.5 text-zinc-400 shrink-0"
+                        />
+                    </div>
+
+                    <div v-if="isLoading" class="mt-2.5 space-y-2">
+                        <Skeleton class="h-7 w-28 bg-zinc-100" />
+                        <Skeleton class="h-3.5 w-32 bg-zinc-100" />
+                    </div>
+                    <template v-else>
+                        <div class="flex items-center gap-2.5 mt-2">
+                            <p
+                                class="text-2xl font-extrabold text-[#0F1115] tabular-nums tracking-tight leading-none"
+                            >
+                                {{
+                                    formatCurrency(
+                                        paymentStore.summaryData.month_revenue,
+                                    )
+                                }}
+                            </p>
+                            <span
+                                class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-100 text-zinc-700"
+                            >
+                                MTD
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500 mt-2">
+                            Month-to-date gross ledger inflow
+                        </p>
+                    </template>
+                </div>
+            </div>
+        </Card>
+
+        <!-- Self-Contained Financial Ledger Card -->
+        <Card
+            class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
+        >
+            <!-- Filter & Action Toolbar -->
+            <div
+                class="p-4 sm:px-5 border-b border-zinc-200/80 bg-zinc-50/40 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
+            >
+                <!-- Left Filters: Search + Category + Date Range -->
+                <div class="flex flex-wrap items-center gap-2.5 flex-1">
+                    <div class="relative w-full sm:w-60">
+                        <Search
+                            class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
+                        <Input
+                            v-model="paymentStore.filters.search"
+                            @input="handleFilterChange"
+                            type="text"
+                            placeholder="Search receipt # or customer..."
+                            class="pl-8.5 h-9 bg-white border-zinc-200/90 text-xs text-[#0F1115] placeholder:text-zinc-400 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                        />
+                    </div>
+
+                    <select
+                        v-model="paymentStore.filters.category"
+                        @change="handleFilterChange"
+                        aria-label="Filter by payment category"
+                        class="h-9 px-3 rounded-lg bg-white border border-zinc-200/90 text-xs font-medium text-[#0F1115] focus:outline-none focus:ring-2 focus:ring-[#F8313B]/20 focus:border-[#F8313B] cursor-pointer"
+                    >
+                        <option value="">All Categories</option>
+                        <option value="membership_registration">
+                            Registration
+                        </option>
+                        <option value="membership_renewal">Renewal</option>
+                        <option value="walkin_fee">Walk-In Fee</option>
+                    </select>
+
+                    <div class="flex items-center gap-1.5">
+                        <Input
+                            v-model="paymentStore.filters.start_date"
+                            @change="handleFilterChange"
+                            type="date"
+                            aria-label="Start date"
+                            class="h-9 w-auto bg-white border-zinc-200/90 text-xs text-[#0F1115] tabular-nums focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                        />
+                        <span class="text-[11px] font-medium text-zinc-400">
+                            to
+                        </span>
+                        <Input
+                            v-model="paymentStore.filters.end_date"
+                            @change="handleFilterChange"
+                            type="date"
+                            aria-label="End date"
+                            class="h-9 w-auto bg-white border-zinc-200/90 text-xs text-[#0F1115] tabular-nums focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                        />
+                    </div>
+                </div>
+
+                <!-- Right Actions: Reset + Export CSV + Print + Email Summary -->
+                <div class="flex items-center flex-wrap gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="handleResetFilters"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-600 hover:text-[#0F1115] gap-1.5 cursor-pointer"
+                    >
+                        <RotateCcw class="w-3.5 h-3.5 text-zinc-500" />
+                        <span>Reset</span>
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="paymentStore.exportPayments"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] gap-1.5 cursor-pointer"
+                    >
+                        <Download class="w-3.5 h-3.5 text-zinc-500" />
+                        <span>Export CSV</span>
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="isSummaryModalOpen = true"
+                        class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-[#0F1115] gap-1.5 cursor-pointer"
+                    >
+                        <Printer class="w-3.5 h-3.5 text-zinc-500" />
+                        <span>Print Summary</span>
+                    </Button>
+
+                    <Button
+                        type="button"
+                        size="sm"
+                        @click="showEmailModal = true"
+                        class="h-9 px-3.5 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 gap-1.5 transition-all cursor-pointer"
+                    >
+                        <Mail class="w-3.5 h-3.5" />
+                        <span>Email Summary</span>
+                    </Button>
+                </div>
+            </div>
+
+            <!-- Transaction Table -->
+            <div class="w-full overflow-x-auto">
+                <Table
+                    class="w-full min-w-[840px] table-auto text-xs border-collapse"
+                >
+                    <TableHeader
+                        class="bg-zinc-50/70 border-b border-zinc-200/80 [&_tr]:border-b-0"
+                    >
+                        <TableRow class="hover:bg-transparent border-none">
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Receipt #
+                            </TableHead>
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Customer
+                            </TableHead>
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Category
+                            </TableHead>
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Amount
+                            </TableHead>
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Processed By
+                            </TableHead>
+                            <TableHead
+                                class="h-auto py-3 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
+                            >
+                                Date &amp; Time
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+
+                    <TableBody
+                        class="divide-y divide-zinc-100 [&_tr:last-child]:border-0"
+                    >
+                        <!-- Loading Skeletons -->
+                        <template v-if="isLoading">
+                            <TableRow
+                                v-for="n in 6"
+                                :key="n"
+                                class="border-zinc-100 hover:bg-transparent"
+                            >
+                                <TableCell
+                                    colspan="6"
+                                    class="py-3.5 px-4 sm:px-5"
+                                >
+                                    <div
+                                        class="grid grid-cols-6 items-center gap-4"
+                                    >
+                                        <Skeleton
+                                            class="h-3.5 w-24 bg-zinc-100"
+                                        />
+                                        <Skeleton
+                                            class="h-3.5 w-36 bg-zinc-100"
+                                        />
+                                        <Skeleton
+                                            class="h-5 w-20 rounded-md bg-zinc-100"
+                                        />
+                                        <Skeleton
+                                            class="h-3.5 w-16 ml-auto bg-zinc-100"
+                                        />
+                                        <Skeleton
+                                            class="h-3.5 w-24 bg-zinc-100"
+                                        />
+                                        <Skeleton
+                                            class="h-3.5 w-28 ml-auto bg-zinc-100"
+                                        />
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        </template>
+
+                        <!-- Empty State -->
+                        <TableRow
+                            v-else-if="paymentStore.payments.length === 0"
+                            class="hover:bg-transparent"
+                        >
+                            <TableCell
+                                colspan="6"
+                                class="py-14 px-4 sm:px-5 text-center"
+                            >
+                                <div
+                                    class="max-w-xs mx-auto flex flex-col items-center"
+                                >
+                                    <div
+                                        class="w-10 h-10 rounded-xl bg-zinc-100 text-zinc-500 flex items-center justify-center mb-3"
+                                    >
+                                        <Receipt class="w-5 h-5" />
+                                    </div>
+                                    <p class="text-xs font-bold text-[#0F1115]">
+                                        No payment records found
+                                    </p>
+                                    <p
+                                        class="text-[11px] text-zinc-500 mt-1 leading-relaxed"
+                                    >
+                                        Try adjusting your search query,
+                                        category filter, or date range.
+                                    </p>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+
+                        <!-- Transaction Rows -->
+                        <TableRow
+                            v-else
+                            v-for="p in paymentStore.payments"
+                            :key="p.id"
+                            class="border-zinc-100 hover:bg-zinc-50/80 transition-colors"
+                        >
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums whitespace-nowrap"
+                            >
+                                {{ p.receipt_no }}
+                            </TableCell>
+
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 font-medium text-[#0F1115]"
+                            >
+                                <template v-if="p.member">
+                                    <span>
+                                        {{ p.member.first_name }}
+                                        {{ p.member.last_name }}
+                                    </span>
+                                    <span
+                                        class="ml-1.5 font-mono text-[11px] text-zinc-500 tabular-nums"
+                                    >
+                                        {{ p.member.membership_no }}
+                                    </span>
+                                </template>
+                                <template v-else-if="p.walkin">
+                                    <span>{{ p.walkin.name }}</span>
+                                    <span
+                                        class="ml-1.5 px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-semibold"
+                                    >
+                                        Walk-In
+                                    </span>
+                                </template>
+                                <span v-else class="text-zinc-400">—</span>
+                            </TableCell>
+
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 whitespace-nowrap"
+                            >
+                                <span
+                                    :class="[
+                                        'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border',
+                                        p.category === 'membership_registration'
+                                            ? 'bg-zinc-50 text-[#0F1115] border-zinc-200/90'
+                                            : p.category ===
+                                                'membership_renewal'
+                                              ? 'bg-emerald-50/80 text-emerald-700 border-emerald-200/80'
+                                              : 'bg-zinc-100/80 text-zinc-700 border-zinc-200/70',
+                                    ]"
+                                >
+                                    {{ formatCategory(p.category) }}
+                                </span>
+                            </TableCell>
+
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 text-right font-bold text-[#0F1115] tabular-nums whitespace-nowrap"
+                            >
+                                {{ formatCurrency(p.amount) }}
+                            </TableCell>
+
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 text-zinc-600 whitespace-nowrap"
+                            >
+                                {{ formatStaffName(p) }}
+                            </TableCell>
+
+                            <TableCell
+                                class="py-3.5 px-4 sm:px-5 text-right text-[11px] font-mono text-zinc-500 tabular-nums whitespace-nowrap"
+                            >
+                                {{ formatDate(p.paid_at) }}
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </div>
+
+            <!-- Pagination Footer -->
             <div
                 v-if="totalItems > 0"
-                class="p-4 border-t flex items-center justify-between text-xs text-gray-500"
+                class="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 bg-zinc-50/60 border-t border-zinc-200/80 gap-3"
             >
-                <div>
+                <div
+                    class="text-[11px] text-zinc-500 font-medium tabular-nums order-2 sm:order-1"
+                >
                     Showing
-                    <span class="font-bold text-gray-700">{{
+                    <span class="text-[#0F1115] font-semibold">{{
                         rangeStart
                     }}</span>
                     to
-                    <span class="font-bold text-gray-700">{{ rangeEnd }}</span>
+                    <span class="text-[#0F1115] font-semibold">{{
+                        rangeEnd
+                    }}</span>
                     of
-                    <span class="font-bold text-gray-700">{{
+                    <span class="text-[#0F1115] font-semibold">{{
                         totalItems
                     }}</span>
                     transactions
                 </div>
 
-                <div class="flex items-center space-x-1">
-                    <button
+                <div
+                    class="flex items-center gap-1.5 order-1 sm:order-2 w-full sm:w-auto justify-end"
+                >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         @click="prevPage"
                         :disabled="currentPage === 1 || isLoading"
-                        class="px-3 py-1.5 border rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                        class="h-8 px-2.5 rounded-lg border-zinc-200/90 bg-white text-xs font-semibold text-zinc-700 gap-1 cursor-pointer"
                     >
-                        Previous
-                    </button>
+                        <ChevronLeft class="w-3.5 h-3.5" />
+                        <span>Prev</span>
+                    </Button>
 
-                    <button
-                        v-for="page in visiblePages"
-                        :key="page"
-                        @click="goToPage(page)"
-                        :class="[
-                            'px-3 py-1.5 border rounded-lg font-medium',
-                            page === currentPage
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'hover:bg-gray-50',
-                        ]"
+                    <div class="hidden md:flex items-center gap-1">
+                        <button
+                            v-for="page in visiblePages"
+                            :key="page"
+                            type="button"
+                            @click="goToPage(page)"
+                            :disabled="isLoading"
+                            :class="[
+                                'w-8 h-8 rounded-lg text-xs font-semibold border transition-colors tabular-nums cursor-pointer',
+                                page === currentPage
+                                    ? 'bg-[#F8313B] text-white border-[#F8313B]'
+                                    : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 disabled:opacity-50',
+                            ]"
+                        >
+                            {{ page }}
+                        </button>
+                    </div>
+
+                    <span
+                        class="text-xs font-medium text-zinc-500 md:hidden px-2 tabular-nums"
                     >
-                        {{ page }}
-                    </button>
+                        Page {{ currentPage }} of {{ lastPage }}
+                    </span>
 
-                    <button
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         @click="nextPage"
                         :disabled="currentPage === lastPage || isLoading"
-                        class="px-3 py-1.5 border rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                        class="h-8 px-2.5 rounded-lg border-zinc-200/90 bg-white text-xs font-semibold text-zinc-700 gap-1 cursor-pointer"
                     >
-                        Next
-                    </button>
+                        <span>Next</span>
+                        <ChevronRight class="w-3.5 h-3.5" />
+                    </Button>
                 </div>
             </div>
-        </div>
+        </Card>
+
+        <!-- Summary & Email Modals -->
+        <SalesSummaryModal
+            :is-open="isSummaryModalOpen"
+            @close="isSummaryModalOpen = false"
+        />
+
+        <EmailSalesSummaryModal
+            :is-open="showEmailModal"
+            @close="showEmailModal = false"
+        />
     </div>
-
-    <!-- Include Modal -->
-    <SalesSummaryModal
-        :is-open="isSummaryModalOpen"
-        @close="isSummaryModalOpen = false"
-    />
-
-    <!-- Component Tag -->
-    <EmailSalesSummaryModal
-        :is-open="showEmailModal"
-        @close="showEmailModal = false"
-    />
-
-    <!-- <ReceiptModal
-        :is-open="isReceiptModalOpen"
-        :payment="selectedPayment"
-        @close="isReceiptModalOpen = false"
-    /> -->
 </template>
 
 <script setup>
