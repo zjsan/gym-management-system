@@ -513,12 +513,36 @@
 </template>
 
 <script setup>
-import { onMounted, watch, ref, computed } from "vue";
+import { onMounted, ref } from "vue";
 import { usePaymentStore } from "@/stores/paymentStore";
-import { usePagination } from "@/composables/usePagination"; // Adjust import path if needed
+import { usePagination } from "@/composables/usePagination";
 import SalesSummaryModal from "../Components/SalesSummaryModal.vue";
-import ReceiptModal from "../Components/ReceiptModal.vue";
 import EmailSalesSummaryModal from "../Components/EmailSalesSummaryModal.vue";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+    Table,
+    TableHeader,
+    TableRow,
+    TableHead,
+    TableBody,
+    TableCell,
+} from "@/components/ui/table";
+import {
+    Wallet,
+    TrendingUp,
+    CalendarRange,
+    Search,
+    RotateCcw,
+    Download,
+    Printer,
+    Mail,
+    Receipt,
+    ChevronLeft,
+    ChevronRight,
+} from "lucide-vue-next";
 
 const paymentStore = usePaymentStore();
 
@@ -542,20 +566,13 @@ onMounted(() => {
     paymentStore.fetchPayments(1);
 });
 
-//local states
-const isSummaryModalOpen = ref(false); //flag for the summary modal
-const selectedPayment = ref(null);
-const isReceiptModalOpen = ref(false);
+// Local modal states
+const isSummaryModalOpen = ref(false);
 const showEmailModal = ref(false);
-
-const openReceiptModal = (payment) => {
-    selectedPayment.value = payment;
-    isReceiptModalOpen.value = true;
-};
 
 // Helper formatters
 const formatCurrency = (val) => {
-    const num = parseFloat(val) || 0;
+    const num = Number.parseFloat(val) || 0;
     return new Intl.NumberFormat("en-PH", {
         style: "currency",
         currency: "PHP",
@@ -568,13 +585,16 @@ const formatStaffName = (payment) => {
     const staff = payment.processed_by || payment.processedBy;
     if (!staff) return "System";
 
-    // Robust name resolution avoiding undefined fallbacks
-    const fullName = `${staff.first_name} ${staff.last_name}`;
+    const fullName = [staff.first_name, staff.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
     return fullName || staff.name || "System";
 };
 
 const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
+    if (!dateStr) return "—";
     return new Date(dateStr).toLocaleString("en-US", {
         dateStyle: "medium",
         timeStyle: "short",
@@ -597,5 +617,6 @@ const handleFilterChange = () => {
 
 const handleResetFilters = () => {
     paymentStore.resetFilters();
+    paymentStore.fetchPayments(1);
 };
 </script>
