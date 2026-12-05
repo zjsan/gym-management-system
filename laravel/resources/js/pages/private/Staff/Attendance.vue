@@ -662,7 +662,6 @@ import {
     nextTick,
     computed,
     watch,
-    onUnmounted,
 } from "vue";
 import { Html5Qrcode } from "html5-qrcode";
 import { useAttendanceStore } from "@/stores/attendance";
@@ -692,21 +691,6 @@ import {
     UserCheck,
 } from "lucide-vue-next";
 
-const getLogName = (log) => {
-    if (log?.member) {
-        return (
-            `${log.member.first_name ?? ""} ${log.member.last_name ?? ""}`.trim() ||
-            "Member"
-        );
-    }
-    return log?.walkin?.name || "Walk-In Guest";
-};
-
-const getLogInitial = (log) => {
-    const name = getLogName(log);
-    return name.charAt(0).toUpperCase() || "G";
-};
-
 const attendanceStore = useAttendanceStore();
 const settingsStore = useSettingStore();
 
@@ -715,6 +699,7 @@ const searchQuery = ref("");
 const selectedMemberNo = ref("");
 const walkinName = ref("");
 const isScanning = ref(false);
+const shouldResumeScannerAfterModal = ref(false);
 const cameraError = ref(null);
 const isModalOpen = ref(false);
 const activeIndex = ref(-1);
@@ -735,10 +720,14 @@ let isComponentAlive = true;
 onMounted(() => {
     isComponentAlive = true;
     attendanceStore.fetchLiveFeed();
+    if (typeof settingsStore.fetchSettings === "function") {
+        settingsStore.fetchSettings();
+    }
 });
 
 onBeforeUnmount(() => {
     isComponentAlive = false;
+    shouldResumeScannerAfterModal.value = false;
     if (debounceTimeout) clearTimeout(debounceTimeout);
     if (restartTimeout) clearTimeout(restartTimeout);
     stopScanner();
@@ -784,6 +773,19 @@ watch(
     },
     { immediate: true },
 );
+
+// Resume camera cleanly after verification modal closes if a QR scan paused it
+watch(isModalOpen, (open, wasOpen) => {
+    if (wasOpen && !open && shouldResumeScannerAfterModal.value) {
+        shouldResumeScannerAfterModal.value = false;
+        if (restartTimeout) clearTimeout(restartTimeout);
+        restartTimeout = setTimeout(() => {
+            if (isComponentAlive && !isModalOpen.value && !isScanning.value) {
+                startScanner();
+            }
+        }, 400);
+    }
+});
 
 const walkInDailyFee = computed(() => {
     const rawFee = Number(settingsStore.walkin_daily_fee);
@@ -875,6 +877,12 @@ const stopScanner = async () => {
 };
 
 const toggleScanner = () => {
+    shouldResumeScannerAfterModal.value = false;
+    if (restartTimeout) {
+        clearTimeout(restartTimeout);
+        restartTimeout = null;
+    }
+
     if (isScanning.value) {
         stopScanner();
     } else {
@@ -886,8 +894,10 @@ const onScanSuccess = async (decodedText) => {
     if (!decodedText || !isComponentAlive) return;
 
     await stopScanner();
+    member_entry_method.value = "qr_scan";
+    shouldResumeScannerAfterModal.value = true;
+
     try {
-        member_entry_method.value = "qr_scan";
         const scannedToken = decodedText.trim();
         await handleDirectLookup(scannedToken);
     } catch (error) {
@@ -896,7 +906,8 @@ const onScanSuccess = async (decodedText) => {
     } finally {
         if (restartTimeout) clearTimeout(restartTimeout);
         restartTimeout = setTimeout(() => {
-            if (isComponentAlive && !isModalOpen.value) {
+            if (isComponentAlive && !isModalOpen.value && !isScanning.value) {
+                shouldResumeScannerAfterModal.value = false;
                 startScanner();
             }
         }, 2000);
@@ -977,21 +988,19 @@ const submitWalkin = async () => {
     }
 };
 
-const getEntryName = (log) => {
+const getLogName = (log) => {
     if (log?.member) {
-        return `${log.member.first_name} ${log.member.last_name}`.trim();
+        return (
+            `${log.member.first_name ?? ""} ${log.member.last_name ?? ""}`.trim() ||
+            "Member"
+        );
     }
     return log?.walkin?.name || "Walk-In Guest";
 };
 
-const getEntryInitial = (log) => {
-    const name = getEntryName(log);
-    return name ? name[0].toUpperCase() : "?";
-};
-
-const formatEntryMethod = (method) => {
-    if (!method) return "Manual";
-    return method.replace(/_/g, " ");
+const getLogInitial = (log) => {
+    const name = getLogName(log);
+    return name.charAt(0).toUpperCase() || "G";
 };
 
 const formatTime = (dateStr) => {
