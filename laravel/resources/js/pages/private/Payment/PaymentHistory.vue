@@ -525,7 +525,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, onBeforeUnmount, ref } from "vue";
 import { usePaymentStore } from "@/stores/paymentStore";
 import { usePagination } from "@/composables/usePagination";
 import SalesSummaryModal from "../Components/SalesSummaryModal.vue";
@@ -572,23 +572,31 @@ const {
     goToPage,
 } = usePagination(paymentStore, (page) => paymentStore.fetchPayments(page));
 
-// Load summary metrics and initial payment ledger on mount
+const isSummaryModalOpen = ref(false);
+const showEmailModal = ref(false);
+const isExporting = ref(false);
+let searchDebounceId = null;
+
 onMounted(() => {
     paymentStore.fetchSummary();
     paymentStore.fetchPayments(1);
 });
 
-// Local modal states
-const isSummaryModalOpen = ref(false);
-const showEmailModal = ref(false);
+onBeforeUnmount(() => {
+    if (searchDebounceId !== null) {
+        clearTimeout(searchDebounceId);
+        searchDebounceId = null;
+    }
+});
 
-// Helper formatters
+// Formatters
 const formatCurrency = (val) => {
-    const num = Number.parseFloat(val) || 0;
+    const num = Number.parseFloat(val);
+    const safeNum = Number.isFinite(num) ? num : 0;
     return new Intl.NumberFormat("en-PH", {
         style: "currency",
         currency: "PHP",
-    }).format(num);
+    }).format(safeNum);
 };
 
 const formatStaffName = (payment) => {
@@ -607,7 +615,15 @@ const formatStaffName = (payment) => {
 
 const formatDate = (dateStr) => {
     if (!dateStr) return "—";
-    return new Date(dateStr).toLocaleString("en-US", {
+    const normalized =
+        typeof dateStr === "string" &&
+        /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(dateStr)
+            ? dateStr.replace(" ", "T")
+            : dateStr;
+    const parsed = new Date(normalized);
+    if (Number.isNaN(parsed.getTime())) return "—";
+
+    return parsed.toLocaleString("en-US", {
         dateStyle: "medium",
         timeStyle: "short",
     });
@@ -619,16 +635,44 @@ const formatCategory = (cat) => {
         membership_renewal: "Renewal",
         walkin_fee: "Walk-In Fee",
     };
-    return map[cat] || cat;
+    return map[cat] || cat || "—";
 };
 
-// Filter triggers
+// Filter & action handlers
 const handleFilterChange = () => {
     paymentStore.fetchPayments(1);
 };
 
+const handleSearchInput = () => {
+    if (searchDebounceId !== null) {
+        clearTimeout(searchDebounceId);
+    }
+    searchDebounceId = setTimeout(() => {
+        paymentStore.fetchPayments(1);
+    }, 250);
+};
+
 const handleResetFilters = () => {
+    if (searchDebounceId !== null) {
+        clearTimeout(searchDebounceId);
+        searchDebounceId = null;
+    }
     paymentStore.resetFilters();
     paymentStore.fetchPayments(1);
+};
+
+const handleExportCsv = async () => {
+    if (
+        isExporting.value ||
+        typeof paymentStore.exportPayments !== "function"
+    ) {
+        return;
+    }
+    isExporting.value = true;
+    try {
+        await paymentStore.exportPayments();
+    } finally {
+        isExporting.value = false;
+    }
 };
 </script>
