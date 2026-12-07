@@ -325,6 +325,7 @@ import { usePaymentStore } from "@/stores/paymentStore";
 import { useAuthStore } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Printer, X } from "lucide-vue-next";
+import { branding } from "@/config/branding";
 
 const props = defineProps({
     isOpen: {
@@ -345,7 +346,7 @@ const periodOptions = [
 ];
 
 const period = ref("today");
-const gymManagerName = ref("John Doe");
+const gymManagerName = computed(() => branding.managerName);
 
 const formatCurrency = (value) => {
     const num = Number(value);
@@ -373,7 +374,7 @@ const changePeriod = (newPeriod) => {
 
 const handlePrint = () => {
     const previousTitle = document.title;
-    document.title = "Imaq - Gym Management System";
+    document.title = branding.appName;
     window.print();
     document.title = previousTitle;
 };
