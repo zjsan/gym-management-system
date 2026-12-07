@@ -97,10 +97,13 @@
                         <h1
                             class="text-lg font-extrabold uppercase tracking-wide text-[#0F1115]"
                         >
-                            Imaq - Gym Management System
+                            {{ branding.appName }}
                         </h1>
                         <p class="text-xs text-zinc-500 mt-0.5">
                             Financial Collection &amp; Sales Summary Report
+                            <span v-if="branding.location">
+                                · {{ branding.location }}</span
+                            >
                         </p>
                         <div
                             class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200/80 text-[11px] font-semibold text-zinc-700 print:bg-transparent print:border-zinc-300"
