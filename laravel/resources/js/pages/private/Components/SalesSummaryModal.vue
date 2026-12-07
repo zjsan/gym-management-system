@@ -328,11 +328,11 @@
                         </p>
                     </div>
 
-                    <!-- Report Metadata -->
+                    <!-- Report Metadata
                     <div class="text-[10px] text-zinc-400 text-center pt-1">
                         Report generated on
                         {{ paymentStore.salesReportData.generated_at }}
-                    </div>
+                    </div> -->
                 </template>
             </div>
         </div>
@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
 @media print {
     @page {
         size: portrait;
-        margin: 10mm;
+        margin: 0;
     }
 
     body * {
@@ -445,9 +445,10 @@ onBeforeUnmount(() => {
         top: 0;
         width: 100%;
         margin: 0;
-        padding: 0;
+        padding: 12mm;
         background: #ffffff;
         color: #0f1115;
+        box-sizing: border-box;
     }
 }
 </style>
