@@ -1,277 +1,372 @@
 <template>
     <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+        @click.self="handleClose"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
     >
         <!-- Modal Container -->
         <div
-            class="bg-white rounded-xl shadow-xl w-full max-w-lg flex flex-col overflow-hidden"
+            class="bg-white border border-zinc-200/90 rounded-2xl shadow-xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden text-[#0F1115]"
         >
             <!-- Modal Header -->
             <div
-                class="p-4 border-b flex items-center justify-between bg-gray-50"
+                class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between gap-3"
             >
-                <div class="flex items-center gap-2">
-                    <div class="p-2 bg-blue-100 rounded-lg text-blue-600">
-                        <svg
-                            class="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                            />
-                        </svg>
+                <div class="flex items-center gap-2.5">
+                    <div
+                        class="w-8 h-8 rounded-lg bg-zinc-100 text-[#0F1115] flex items-center justify-center shrink-0"
+                    >
+                        <Mail class="w-4 h-4" />
                     </div>
                     <div>
-                        <h2 class="text-base font-bold text-gray-800">
-                            Email Sales Summary Report
+                        <h2
+                            class="text-sm font-bold tracking-tight text-[#0F1115]"
+                        >
+                            Email Sales Summary
                         </h2>
-                        <p class="text-xs text-gray-500">
-                            Dispatch financial reports via Gmail SMTP
+                        <p class="text-[11px] text-zinc-500">
+                            Send compiled period revenue breakdown via email
                         </p>
                     </div>
                 </div>
+
                 <button
-                    @click="emit('close')"
-                    class="text-gray-400 hover:text-gray-600 text-xl font-bold"
+                    type="button"
+                    @click="handleClose"
+                    :disabled="paymentStore.loading"
+                    aria-label="Close email sales summary modal"
+                    class="p-1.5 rounded-lg text-zinc-400 hover:text-[#0F1115] hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-40"
                 >
-                    &times;
+                    <X class="w-4 h-4" />
                 </button>
             </div>
 
-            <!-- Period Selection Controls -->
+            <!-- Period Selection Bar -->
             <div
-                class="p-4 border-b bg-white flex items-center justify-between"
+                class="px-5 py-3 bg-zinc-50/70 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-2.5"
             >
                 <span
-                    class="text-xs font-semibold text-gray-600 uppercase tracking-wider"
-                    >Select Period:</span
+                    class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider"
                 >
-                <div class="flex gap-1.5">
+                    Report Period
+                </span>
+
+                <div
+                    role="group"
+                    aria-label="Report period"
+                    class="inline-flex items-center p-1 rounded-lg bg-zinc-100 border border-zinc-200/70"
+                >
                     <button
-                        @click="period = 'today'"
+                        v-for="item in periodOptions"
+                        :key="item.value"
+                        type="button"
+                        @click="period = item.value"
+                        :disabled="paymentStore.loading"
                         :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'today'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
+                            'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer disabled:opacity-50',
+                            period === item.value
+                                ? 'bg-white text-[#0F1115] shadow-2xs ring-1 ring-zinc-200/80'
+                                : 'text-zinc-500 hover:text-[#0F1115]',
                         ]"
                     >
-                        Today
-                    </button>
-                    <button
-                        @click="period = 'weekly'"
-                        :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'weekly'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
-                        ]"
-                    >
-                        This Week
-                    </button>
-                    <button
-                        @click="period = 'monthly'"
-                        :class="[
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition',
-                            period === 'monthly'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white border text-gray-700 hover:bg-gray-100',
-                        ]"
-                    >
-                        This Month
+                        {{ item.label }}
                     </button>
                 </div>
             </div>
 
-            <!-- Form Content -->
-            <div class="p-6 space-y-4">
-                <!-- Recipient Emails Input -->
-                <div>
-                    <label
-                        class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1"
-                    >
-                        Recipient Email Address(es)
-                    </label>
-                    <div class="space-y-2">
-                        <div
-                            v-for="(email, index) in recipientEmails"
-                            :key="index"
-                            class="flex gap-2"
-                        >
-                            <input
-                                v-model="recipientEmails[index]"
-                                type="email"
-                                placeholder="owner@gym.com"
-                                class="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                            <button
-                                v-if="recipientEmails.length > 1"
-                                @click="removeEmailField(index)"
-                                type="button"
-                                class="px-2.5 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 text-xs font-bold transition"
+            <!-- Form Body -->
+            <form
+                @submit.prevent="sendEmailSummary"
+                class="flex-1 min-h-0 overflow-y-auto flex flex-col"
+            >
+                <div class="p-5 space-y-4">
+                    <!-- Recipient Emails Input List -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label
+                                class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                             >
-                                &times;
-                            </button>
+                                Recipient Email Address(es)
+                            </label>
+                            <span
+                                class="text-[11px] font-mono text-zinc-400 tabular-nums"
+                            >
+                                {{ recipientEmails.length }}
+                                {{
+                                    recipientEmails.length === 1
+                                        ? "recipient"
+                                        : "recipients"
+                                }}
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div
+                                v-for="(email, index) in recipientEmails"
+                                :key="index"
+                                class="flex items-center gap-2"
+                            >
+                                <Input
+                                    v-model="recipientEmails[index]"
+                                    type="email"
+                                    placeholder="owner@gym.com"
+                                    :disabled="paymentStore.loading"
+                                    class="h-9 bg-zinc-50/50 focus:bg-white border-zinc-200/90 text-xs text-[#0F1115] placeholder:text-zinc-400 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                                />
+
+                                <button
+                                    v-if="recipientEmails.length > 1"
+                                    type="button"
+                                    @click="removeEmailField(index)"
+                                    :disabled="paymentStore.loading"
+                                    aria-label="Remove recipient"
+                                    class="h-9 w-9 rounded-lg border border-zinc-200/90 bg-white hover:bg-red-50 hover:border-red-200 text-zinc-400 hover:text-red-600 flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:opacity-40"
+                                >
+                                    <Trash2 class="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="addEmailField"
+                            :disabled="paymentStore.loading"
+                            class="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 hover:text-[#0F1115] transition-colors cursor-pointer disabled:opacity-40"
+                        >
+                            <Plus class="w-3.5 h-3.5" />
+                            <span>Add another recipient</span>
+                        </button>
+                    </div>
+
+                    <!-- Dispatch Summary Callout -->
+                    <div
+                        class="flex items-start gap-2.5 p-3.5 rounded-xl bg-zinc-50/80 border border-zinc-200/80 text-xs text-zinc-600"
+                    >
+                        <Info class="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
+                        <div class="leading-relaxed">
+                            <p class="font-semibold text-[#0F1115]">
+                                Included in this report
+                            </p>
+                            <p class="text-[11px] text-zinc-500 mt-0.5">
+                                Compiled cash revenue, transaction count, and
+                                category breakdowns for
+                                <span class="font-semibold text-[#0F1115]">{{
+                                    selectedPeriodPhrase
+                                }}</span>
+                                will be formatted and sent to the inbox(es)
+                                above.
+                            </p>
                         </div>
                     </div>
-                    <button
-                        @click="addEmailField"
+
+                    <!-- Feedback Banners -->
+                    <div
+                        v-if="successMessage"
+                        class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs"
+                    >
+                        <CheckCircle2
+                            class="w-4 h-4 text-emerald-600 shrink-0"
+                        />
+                        <span class="font-medium">{{ successMessage }}</span>
+                    </div>
+
+                    <div
+                        v-if="errorMessage"
+                        role="alert"
+                        class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-red-50/80 border border-red-200 text-red-800 text-xs"
+                    >
+                        <AlertCircle class="w-4 h-4 text-red-600 shrink-0" />
+                        <span class="font-medium">{{ errorMessage }}</span>
+                    </div>
+                </div>
+
+                <!-- Anchored Footer -->
+                <div
+                    class="px-5 py-3.5 bg-zinc-50/70 border-t border-zinc-200/80 flex items-center justify-end gap-2 mt-auto"
+                >
+                    <Button
                         type="button"
-                        class="mt-2 text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1"
+                        variant="outline"
+                        size="sm"
+                        @click="handleClose"
+                        :disabled="paymentStore.loading"
+                        class="h-9 px-3.5 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 cursor-pointer"
                     >
-                        + Add Another Recipient
-                    </button>
-                </div>
+                        Cancel
+                    </Button>
 
-                <!-- Info Note -->
-                <div
-                    class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800"
-                >
-                    <p class="font-semibold mb-0.5">What gets sent?</p>
-                    <p>
-                        The compiled revenue summary, total transactions, and
-                        category breakdowns for
-                        <strong>{{ period }}</strong> will be formatted and
-                        delivered directly to the inbox(es) above.
-                    </p>
-                </div>
-
-                <!-- Feedback Messages -->
-                <div
-                    v-if="successMessage"
-                    class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-lg"
-                >
-                    {{ successMessage }}
-                </div>
-                <div
-                    v-if="errorMessage"
-                    class="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg"
-                >
-                    {{ errorMessage }}
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="p-4 bg-gray-50 border-t flex justify-end gap-2">
-                <button
-                    @click="emit('close')"
-                    type="button"
-                    class="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-100 transition"
-                >
-                    Cancel
-                </button>
-                <button
-                    @click="sendEmailSummary"
-                    :disabled="paymentStore.loading"
-                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
-                >
-                    <svg
-                        v-if="paymentStore.loading"
-                        class="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                        fill="none"
-                        viewBox="0 0 24 24"
+                    <Button
+                        type="submit"
+                        size="sm"
+                        :disabled="paymentStore.loading"
+                        class="h-9 px-4 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                     >
-                        <circle
-                            class="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            stroke-width="4"
-                        ></circle>
-                        <path
-                            class="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                    </svg>
-                    Send Report
-                </button>
-            </div>
+                        <Loader2
+                            v-if="paymentStore.loading"
+                            class="w-3.5 h-3.5 animate-spin"
+                        />
+                        <Send v-else class="w-3.5 h-3.5" />
+                        <span>{{
+                            paymentStore.loading ? "Sending..." : "Send Report"
+                        }}</span>
+                    </Button>
+                </div>
+            </form>
         </div>
     </div>
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { ref, computed, watch, onBeforeUnmount } from "vue";
 import { usePaymentStore } from "@/stores/paymentStore";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+    Mail,
+    Plus,
+    Trash2,
+    Send,
+    Loader2,
+    Info,
+    CheckCircle2,
+    AlertCircle,
+    X,
+} from "lucide-vue-next";
 
 const props = defineProps({
-    isOpen: Boolean,
+    isOpen: {
+        type: Boolean,
+        required: true,
+    },
 });
 
 const emit = defineEmits(["close"]);
 
 const paymentStore = usePaymentStore();
+
+const periodOptions = [
+    { value: "today", label: "Today", phrase: "today" },
+    { value: "weekly", label: "This Week", phrase: "this week" },
+    { value: "monthly", label: "This Month", phrase: "this month" },
+];
+
 const period = ref("today");
 const recipientEmails = ref([""]);
 const successMessage = ref("");
 const errorMessage = ref("");
-const isEmailInputFilled = ref(true);
+let closeTimeoutId = null;
+
+const selectedPeriodPhrase = computed(() => {
+    return (
+        periodOptions.find((item) => item.value === period.value)?.phrase ||
+        "today"
+    );
+});
+
+const clearCloseTimer = () => {
+    if (closeTimeoutId !== null) {
+        clearTimeout(closeTimeoutId);
+        closeTimeoutId = null;
+    }
+};
+
+const handleClose = () => {
+    if (paymentStore.loading) return;
+    clearCloseTimer();
+    emit("close");
+};
+
+const handleKeydown = (event) => {
+    if (event.key === "Escape" && props.isOpen) {
+        handleClose();
+    }
+};
 
 watch(
     () => props.isOpen,
     (newVal) => {
+        clearCloseTimer();
         if (newVal) {
             successMessage.value = "";
             errorMessage.value = "";
+            window.addEventListener("keydown", handleKeydown);
+        } else {
+            window.removeEventListener("keydown", handleKeydown);
         }
     },
+    { immediate: true },
 );
+
+onBeforeUnmount(() => {
+    clearCloseTimer();
+    window.removeEventListener("keydown", handleKeydown);
+});
 
 const addEmailField = () => {
     recipientEmails.value.push("");
 };
 
 const removeEmailField = (index) => {
+    if (recipientEmails.value.length <= 1) return;
     recipientEmails.value.splice(index, 1);
 };
 
-const validateEmails = () => {
-    // Filter out completely empty strings first
-    const activeEmails = recipientEmails.value
-        .map((e) => e.trim())
-        .filter((e) => e !== "");
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (activeEmails.length === 0) {
-        isEmailInputFilled.value = false;
-        return false;
+const getValidatedEmails = () => {
+    const trimmed = recipientEmails.value
+        .map((email) => email.trim())
+        .filter(Boolean);
+
+    if (trimmed.length === 0) {
+        return {
+            valid: false,
+            error: "Please enter at least one recipient email address.",
+        };
     }
 
-    isEmailInputFilled.value = true;
-    return true;
+    const invalidEmail = trimmed.find((email) => !EMAIL_PATTERN.test(email));
+    if (invalidEmail) {
+        return {
+            valid: false,
+            error: `Invalid email address: "${invalidEmail}".`,
+        };
+    }
+
+    return {
+        valid: true,
+        emails: [...new Set(trimmed)],
+    };
 };
 
 const sendEmailSummary = async () => {
+    if (paymentStore.loading) return;
+
+    clearCloseTimer();
     successMessage.value = "";
     errorMessage.value = "";
 
-    const payload = {
-        emails: recipientEmails.value.filter((email) => email.trim() !== ""),
-        period: period.value,
-    };
-
-    if (!validateEmails()) {
-        errorMessage.value =
-            "Please fill in at least one valid email address field.";
+    const validation = getValidatedEmails();
+    if (!validation.valid) {
+        errorMessage.value = validation.error;
         return;
     }
 
-    const result = await paymentStore.emailSalesSummary(payload);
+    const result = await paymentStore.emailSalesSummary({
+        emails: validation.emails,
+        period: period.value,
+    });
 
-    if (result.success) {
-        successMessage.value = result.message;
-        setTimeout(() => {
+    if (result?.success) {
+        successMessage.value =
+            result.message || "Sales summary report sent successfully.";
+        closeTimeoutId = setTimeout(() => {
+            closeTimeoutId = null;
             emit("close");
         }, 1500);
     } else {
-        errorMessage.value = result.message;
+        errorMessage.value =
+            result?.message || "Failed to send sales summary report.";
     }
 };
 </script>
