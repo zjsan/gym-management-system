@@ -274,13 +274,14 @@
 
                     <!-- Footer Sign-off Block for Print Filing -->
                     <div
-                        class="pt-6 grid grid-cols-2 gap-8 text-xs text-zinc-600 border-t border-zinc-200 print:mt-10"
+                        class="pt-6 print:pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-8 text-xs text-zinc-600 border-t border-zinc-200 print:flex-row print:items-end print:justify-between print:mt-10"
                     >
-                        <div>
-                            <p class="font-semibold text-zinc-700">
+                        <!-- Prepared By (Anchored Left) -->
+                        <div class="w-full sm:w-52 print:w-52">
+                            <p class="font-semibold text-zinc-700 text-left">
                                 Prepared By:
                             </p>
-                            <div class="mt-8 w-48 text-center">
+                            <div class="mt-9 text-center">
                                 <p class="font-bold text-[#0F1115] pb-1">
                                     {{ formattedStaffName }}
                                 </p>
@@ -293,11 +294,14 @@
                             </div>
                         </div>
 
-                        <div>
-                            <p class="font-semibold text-zinc-700">
+                        <!-- Verified By (Pushed All the Way Right) -->
+                        <div
+                            class="w-full sm:w-52 print:w-52 sm:ml-auto print:ml-auto"
+                        >
+                            <p class="font-semibold text-zinc-700 text-left">
                                 Verified By:
                             </p>
-                            <div class="mt-8 w-48 text-center">
+                            <div class="mt-9 text-center">
                                 <p class="font-bold text-[#0F1115] pb-1">
                                     {{ gymManagerName }}
                                 </p>
@@ -309,6 +313,19 @@
                                 </p>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Report Metadata (Centered with Bottom Print Margin) -->
+                    <div
+                        class="pt-4 pb-2 print:pt-6 print:pb-8 text-center flex flex-col items-center justify-center gap-0.5 text-[10px] text-zinc-400 tabular-nums"
+                    >
+                        <p>
+                            Report generated on
+                            {{ paymentStore.salesReportData.generated_at }}
+                        </p>
+                        <p class="font-medium text-zinc-500">
+                            {{ branding.appName }}
+                        </p>
                     </div>
 
                     <!-- Report Metadata -->
