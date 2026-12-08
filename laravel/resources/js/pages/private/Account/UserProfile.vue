@@ -1,55 +1,22 @@
 <template>
     <div class="max-w-3xl mx-auto space-y-6 pb-8">
-        <!-- Refined SaaS Page Header (No Back Button) -->
-        <header
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-200/80"
-        >
-            <div class="flex items-center gap-3.5 min-w-0">
-                <div
-                    class="w-11 h-11 rounded-xl bg-[#0F1115] text-white flex items-center justify-center text-sm font-bold tracking-tight shrink-0 select-none shadow-2xs"
-                >
-                    {{ userInitials }}
-                </div>
-
-                <div class="min-w-0">
-                    <p
-                        class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400"
-                    >
-                        Account &amp; Credentials
-                    </p>
-
-                    <div class="flex items-center gap-2 flex-wrap mt-0.5">
-                        <h1
-                            class="text-lg sm:text-xl font-bold tracking-tight text-[#0F1115] truncate"
-                        >
-                            {{ fullName }}
-                        </h1>
-
-                        <span
-                            :class="[
-                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border',
-                                roleSlug === 'admin'
-                                    ? 'bg-[#F8313B]/10 text-[#F8313B] border-[#F8313B]/25'
-                                    : 'bg-zinc-100 text-zinc-700 border-zinc-200/80',
-                            ]"
-                        >
-                            <ShieldCheck class="w-3 h-3" />
-                            <span>{{ roleSlug || "staff" }}</span>
-                        </span>
-                    </div>
-
-                    <p class="text-xs text-zinc-500 truncate mt-0.5">
-                        {{ authStore.user?.email || "—" }}
-                    </p>
-                </div>
-            </div>
+        <!-- Page Header -->
+        <header class="pb-5 border-b border-zinc-200/80">
+            <h1
+                class="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1115]"
+            >
+                Account &amp; Security
+            </h1>
+            <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+                View your account details and change your sign-in password.
+            </p>
         </header>
 
         <!-- Unified Settings Surface -->
         <Card
             class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden divide-y divide-zinc-200/80"
         >
-            <!-- Section 1: Account Profile (Split Left Label / Right Structured Metadata) -->
+            <!-- Section 1: Account Details -->
             <section class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5">
                 <div class="md:col-span-4 space-y-1">
                     <h2
@@ -58,8 +25,8 @@
                         Account Details
                     </h2>
                     <p class="text-xs text-zinc-500 leading-relaxed">
-                        Your personal operator identity and assigned workspace
-                        access level.
+                        Your name, email address, assigned role, and current
+                        session status.
                     </p>
                 </div>
 
@@ -100,7 +67,7 @@
                                 <p
                                     class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400"
                                 >
-                                    Role &amp; Permissions
+                                    Role
                                 </p>
                                 <p
                                     class="text-xs font-semibold text-[#0F1115] capitalize mt-0.5"
@@ -129,7 +96,7 @@
                 </div>
             </section>
 
-            <!-- Section 2: Password & Security (Split Left Label / Right Form) -->
+            <!-- Section 2: Password & Security -->
             <section class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5">
                 <div class="md:col-span-4 space-y-1">
                     <h2
@@ -138,8 +105,8 @@
                         Password &amp; Security
                     </h2>
                     <p class="text-xs text-zinc-500 leading-relaxed">
-                        Choose a strong password with at least 8 characters to
-                        secure your login.
+                        Choose a new password with at least 8 characters to
+                        update your login credentials.
                     </p>
                 </div>
 
@@ -340,7 +307,6 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-    ShieldCheck,
     Lock,
     Eye,
     EyeOff,
@@ -377,15 +343,6 @@ const fullName = computed(() => {
         .join(" ")
         .trim();
     return combined || user?.name || "User";
-});
-
-const userInitials = computed(() => {
-    const user = authStore.user;
-    if (user?.first_name || user?.last_name) {
-        return `${user?.first_name?.[0] || ""}${user?.last_name?.[0] || ""}`.toUpperCase();
-    }
-    const parts = (user?.name || "U").trim().split(/\s+/);
-    return `${parts[0]?.[0] || ""}${parts[1]?.[0] || ""}`.toUpperCase() || "U";
 });
 
 const handleUpdatePassword = async () => {
