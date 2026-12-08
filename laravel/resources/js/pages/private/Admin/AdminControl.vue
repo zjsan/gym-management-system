@@ -55,13 +55,14 @@
                             v-model="searchQuery"
                             type="text"
                             placeholder="Search name or email..."
-                            class="pl-8.5 pr-8 h-9 bg-white border-zinc-200/90 text-xs text-[#0F1115] placeholder:text-zinc-400 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                            class="pl-9 pr-8 h-9 bg-white border-zinc-200/90 text-xs text-[#0F1115] placeholder:text-zinc-400 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
                         />
                         <button
                             v-if="searchQuery || activeFilter !== 'all'"
                             type="button"
                             @click="handleResetFilters"
                             title="Clear search and filters"
+                            aria-label="Clear search and filters"
                             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#0F1115] transition-colors cursor-pointer"
                         >
                             <X class="w-3.5 h-3.5" />
@@ -312,15 +313,20 @@
 
                                         <button
                                             type="button"
-                                            :disabled="userStore.loading"
+                                            :disabled="
+                                                userStore.loading ||
+                                                user.id === currentUserId
+                                            "
                                             @click="handleToggleStatus(user.id)"
                                             :title="
-                                                user.status === 'active'
-                                                    ? 'Deactivate user'
-                                                    : 'Activate user'
+                                                user.id === currentUserId
+                                                    ? 'Cannot change your own active status'
+                                                    : user.status === 'active'
+                                                      ? 'Deactivate user'
+                                                      : 'Activate user'
                                             "
                                             :class="[
-                                                'inline-flex items-center justify-center h-full px-2.5 text-[11px] font-semibold rounded-r-md transition-colors cursor-pointer disabled:opacity-50',
+                                                'inline-flex items-center justify-center h-full px-2.5 text-[11px] font-semibold rounded-r-md transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
                                                 user.status === 'active'
                                                     ? 'text-[#F8313B] hover:bg-[#F8313B]/[0.06]'
                                                     : 'text-emerald-700 hover:bg-emerald-50',
@@ -347,70 +353,16 @@
                 <div class="text-[11px] text-zinc-500 font-medium tabular-nums">
                     Showing
                     <span class="text-[#0F1115] font-semibold">{{
-                        filteredUsers.length > 0 ? 1 : 0
-                    }}</span>
-                    to
-                    <span class="text-[#0F1115] font-semibold">{{
                         filteredUsers.length
                     }}</span>
                     of
                     <span class="text-[#0F1115] font-semibold">{{
                         userStore.users.length
                     }}</span>
-                    entries
+                    {{ userStore.users.length === 1 ? "user" : "users" }}
                 </div>
             </div>
         </Card>
-
-        <!-- Create / Edit User Modal -->
-        <UserFormModal
-            v-model:open="isFormModalOpen"
-            :is-editing="isEditing"
-            :initial-data="editingUserData"
-            :loading="userStore.loading"
-            :errors="userStore.errors"
-            @submit="handleFormSubmit"
-        />
-
-        <!-- New User Created Confirmation Dialog -->
-        <Dialog
-            :open="showSuccessModal"
-            @update:open="showSuccessModal = $event"
-        >
-            <DialogContent
-                class="w-[calc(100vw-1.5rem)] sm:max-w-[400px] bg-white border border-zinc-200 rounded-xl p-6 shadow-xl text-center"
-            >
-                <div
-                    class="mx-auto flex items-center justify-center h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600 mb-3"
-                >
-                    <Check class="w-5 h-5" />
-                </div>
-
-                <DialogTitle class="text-sm font-bold text-[#0F1115]">
-                    User Created Successfully
-                </DialogTitle>
-
-                <DialogDescription
-                    class="text-xs text-zinc-500 mt-1.5 leading-relaxed"
-                >
-                    An account was created for
-                    <strong class="text-[#0F1115]">{{ createdUserName }}</strong
-                    >. A temporary password has been sent to their email
-                    address.
-                </DialogDescription>
-
-                <div class="mt-5">
-                    <Button
-                        type="button"
-                        size="sm"
-                        @click="showSuccessModal = false"
-                        class="w-full h-9 rounded-lg bg-[#0F1115] hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                        Done
-                    </Button>
-                </div>
-            </DialogContent>
-        </Dialog>
     </div>
 </template>
 
