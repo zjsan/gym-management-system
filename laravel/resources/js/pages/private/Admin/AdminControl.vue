@@ -1,341 +1,501 @@
 <template>
-    <div class="max-w-6xl mx-auto p-6">
-        <header class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
-            <p class="text-gray-600">Manage system users and access levels.</p>
-        </header>
-
-        <button
-            @click="goToSettingsPage"
-            class="bg-blue-500 text-white font-semibold rounded-lg shadow hover:bg-red-600 transition"
+    <div class="space-y-5">
+        <!-- Page Header -->
+        <header
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-200/80"
         >
-            Gym Settings
-        </button>
-
-        <button
-            @click="goToDashboard"
-            class="bg-blue-500 text-white font-semibold rounded-lg shadow hover:bg-red-600 transition"
-        >
-            Dashboard
-        </button>
-
-        <button
-            @click="goToUserProfile"
-            class="bg-blue-500 text-white font-semibold rounded-lg shadow hover:bg-red-600 transition"
-        >
-            User Profile
-        </button>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6">
-            <div class="lg:col-span-1">
-                <div
-                    class="bg-white p-6 rounded-lg shadow-md border border-gray-200 sticky top-6"
+            <div>
+                <h1
+                    class="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1115]"
                 >
-                    <h2 class="text-xl font-semibold mb-4 text-gray-700">
-                        {{ isEditing ? "Edit User" : "Create New User" }}
-                    </h2>
-
-                    <!-- Form for adding and updating -->
-                    <form @submit.prevent="handleSubmit" class="space-y-4">
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label
-                                    class="block text-sm font-medium text-gray-700"
-                                    >First Name</label
-                                >
-                                <input
-                                    v-model="form.first_name"
-                                    type="text"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label
-                                    class="block text-sm font-medium text-gray-700"
-                                    >Last Name</label
-                                >
-                                <input
-                                    v-model="form.last_name"
-                                    type="text"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label
-                                class="block text-sm font-medium text-gray-700"
-                                >Email Address</label
-                            >
-                            <input
-                                v-model="form.email"
-                                type="email"
-                                :class="{
-                                    'border-red-500': userStore.errors?.email,
-                                }"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
-                                required
-                            />
-                            <p
-                                v-if="userStore.errors?.email"
-                                class="text-red-500 text-xs mt-1"
-                            >
-                                {{ userStore.errors.email[0] }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <label
-                                class="block text-sm font-medium text-gray-700"
-                                >System Role</label
-                            >
-                            <select
-                                v-model="form.role"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
-                            >
-                                <option value="staff">Staff</option>
-                                <option value="admin">Admin</option>
-                            </select>
-                        </div>
-
-                        <!-- Server-side global form error message -->
-                        <div
-                            v-if="
-                                userStore.errors &&
-                                typeof userStore.errors === 'string'
-                            "
-                            class="text-red-500 text-xs"
-                        >
-                            {{ userStore.errors }}
-                        </div>
-
-                        <div
-                            class="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100"
-                        >
-                            <button
-                                v-if="isEditing"
-                                @click="resetForm"
-                                type="button"
-                                class="text-sm text-gray-600 hover:text-gray-800 underline"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="userStore.loading"
-                                :class="
-                                    isEditing
-                                        ? 'bg-green-600 hover:bg-green-700'
-                                        : 'bg-blue-600 hover:bg-blue-700'
-                                "
-                                class="text-white font-bold py-2 px-6 rounded-md transition duration-200 disabled:opacity-50"
-                            >
-                                {{
-                                    userStore.loading
-                                        ? "Processing..."
-                                        : isEditing
-                                          ? "Update User"
-                                          : "Save User"
-                                }}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    User &amp; Access Control
+                </h1>
+                <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">
+                    Create staff or admin accounts, update roles, and manage
+                    access status.
+                </p>
             </div>
 
-            <!-- Table for users viewing -->
-            <div class="lg:col-span-2">
+            <div
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-50 border border-zinc-200/80 text-xs font-semibold text-zinc-700 tabular-nums self-start sm:self-auto"
+            >
+                <Users class="w-3.5 h-3.5 text-zinc-400" />
+                <span>{{ userStore.users.length }} Total Users</span>
+            </div>
+        </header>
+
+        <!-- Inline Status Banner -->
+        <div
+            v-if="feedbackMessage"
+            :class="[
+                'flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs font-medium',
+                feedbackType === 'error'
+                    ? 'bg-red-50/80 border-red-200 text-red-800'
+                    : 'bg-emerald-50 border-emerald-200/80 text-emerald-800',
+            ]"
+        >
+            <div class="flex items-center gap-2">
+                <AlertCircle
+                    v-if="feedbackType === 'error'"
+                    class="w-4 h-4 text-red-600 shrink-0"
+                />
+                <CheckCircle2
+                    v-else
+                    class="w-4 h-4 text-emerald-600 shrink-0"
+                />
+                <span>{{ feedbackMessage }}</span>
+            </div>
+            <button
+                type="button"
+                @click="feedbackMessage = ''"
+                aria-label="Dismiss notification"
+                class="text-current/60 hover:text-current cursor-pointer"
+            >
+                <X class="w-3.5 h-3.5" />
+            </button>
+        </div>
+
+        <!-- Main 12-Column Split (4-Col Form / 8-Col Directory Table) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Create / Edit User Form Card -->
+            <Card
+                class="lg:col-span-4 bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden lg:sticky lg:top-5"
+            >
                 <div
-                    class="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden"
+                    class="px-5 py-4 border-b border-zinc-200/80 bg-zinc-50/40 flex items-center justify-between gap-2"
                 >
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    <div class="flex items-center gap-2.5">
+                        <div
+                            class="w-8 h-8 rounded-lg bg-zinc-100 text-[#0F1115] flex items-center justify-center shrink-0"
+                        >
+                            <UserCog v-if="isEditing" class="w-4 h-4" />
+                            <UserPlus v-else class="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h2
+                                class="text-sm font-bold tracking-tight text-[#0F1115]"
+                            >
+                                {{ isEditing ? "Edit User" : "Create User" }}
+                            </h2>
+                            <p class="text-[11px] text-zinc-500">
+                                {{
+                                    isEditing
+                                        ? "Update profile details or role"
+                                        : "Invite a new operator via email"
+                                }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        v-if="isEditing"
+                        type="button"
+                        @click="resetForm"
+                        class="text-xs font-semibold text-zinc-500 hover:text-[#0F1115] transition-colors cursor-pointer"
+                    >
+                        Cancel
+                    </button>
+                </div>
+
+                <form @submit.prevent="handleSubmit" class="p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label
+                                for="first_name"
+                                class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5"
+                            >
+                                First Name
+                            </label>
+                            <Input
+                                id="first_name"
+                                v-model="form.first_name"
+                                type="text"
+                                required
+                                :disabled="userStore.loading"
+                                placeholder="Juan"
+                                class="h-9 bg-zinc-50/50 focus:bg-white border-zinc-200/90 text-xs text-[#0F1115] focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                            />
+                        </div>
+
+                        <div>
+                            <label
+                                for="last_name"
+                                class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5"
+                            >
+                                Last Name
+                            </label>
+                            <Input
+                                id="last_name"
+                                v-model="form.last_name"
+                                type="text"
+                                required
+                                :disabled="userStore.loading"
+                                placeholder="Dela Cruz"
+                                class="h-9 bg-zinc-50/50 focus:bg-white border-zinc-200/90 text-xs text-[#0F1115] focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            for="email"
+                            class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5"
+                        >
+                            Email Address
+                        </label>
+                        <Input
+                            id="email"
+                            v-model="form.email"
+                            type="email"
+                            required
+                            :disabled="userStore.loading"
+                            placeholder="staff@gym.com"
+                            :class="[
+                                'h-9 bg-zinc-50/50 focus:bg-white text-xs text-[#0F1115] focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
+                                userStore.errors?.email
+                                    ? 'border-red-400 focus-visible:border-red-500'
+                                    : 'border-zinc-200/90',
+                            ]"
+                        />
+                        <p
+                            v-if="userStore.errors?.email"
+                            class="text-[11px] font-medium text-red-600 mt-1"
+                        >
+                            {{ userStore.errors.email[0] }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label
+                            for="role"
+                            class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5"
+                        >
+                            System Role
+                        </label>
+                        <select
+                            id="role"
+                            v-model="form.role"
+                            :disabled="userStore.loading"
+                            class="h-9 w-full px-3 rounded-lg bg-zinc-50/50 focus:bg-white border border-zinc-200/90 text-xs font-medium text-[#0F1115] focus:outline-none focus:ring-2 focus:ring-[#F8313B]/20 focus:border-[#F8313B] cursor-pointer"
+                        >
+                            <option value="staff">Staff</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div
+                        v-if="
+                            userStore.errors &&
+                            typeof userStore.errors === 'string'
+                        "
+                        class="text-xs font-medium text-red-600"
+                    >
+                        {{ userStore.errors }}
+                    </div>
+
+                    <div
+                        class="pt-3 border-t border-zinc-100 flex items-center justify-end gap-2"
+                    >
+                        <Button
+                            v-if="isEditing"
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            @click="resetForm"
+                            :disabled="userStore.loading"
+                            class="h-9 px-3 rounded-lg border-zinc-200/90 bg-white text-xs font-semibold text-zinc-700 cursor-pointer"
+                        >
+                            Cancel
+                        </Button>
+
+                        <Button
+                            type="submit"
+                            size="sm"
+                            :disabled="userStore.loading"
+                            class="h-9 px-4 rounded-lg bg-[#F8313B] hover:bg-[#e0242e] active:scale-[0.99] text-white text-xs font-bold shadow-sm shadow-[#F8313B]/20 gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                            <Loader2
+                                v-if="userStore.loading"
+                                class="w-3.5 h-3.5 animate-spin"
+                            />
+                            <Save v-else class="w-3.5 h-3.5" />
+                            <span>
+                                {{
+                                    userStore.loading
+                                        ? "Saving..."
+                                        : isEditing
+                                          ? "Update User"
+                                          : "Create User"
+                                }}
+                            </span>
+                        </Button>
+                    </div>
+                </form>
+            </Card>
+
+            <!-- Users Directory Table Card -->
+            <Card
+                class="lg:col-span-8 bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
+            >
+                <div class="w-full overflow-x-auto">
+                    <Table
+                        class="w-full min-w-[680px] table-fixed text-xs border-collapse"
+                    >
+                        <colgroup>
+                            <col class="w-[40%]" />
+                            <col class="w-[16%]" />
+                            <col class="w-[16%]" />
+                            <col class="w-[28%]" />
+                        </colgroup>
+
+                        <TableHeader
+                            class="bg-zinc-50/70 border-b border-zinc-200/80 [&_tr]:border-b-0"
+                        >
+                            <TableRow class="hover:bg-transparent border-none">
+                                <TableHead
+                                    class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                                 >
                                     User
-                                </th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                </TableHead>
+                                <TableHead
+                                    class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                                 >
                                     Role
-                                </th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                </TableHead>
+                                <TableHead
+                                    class="h-10 py-2.5 px-4 sm:px-5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                                 >
                                     Status
-                                </th>
-                                <th
-                                    class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                </TableHead>
+                                <TableHead
+                                    class="h-10 py-2.5 px-4 sm:px-5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                                 >
                                     Actions
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+
+                        <TableBody
+                            class="divide-y divide-zinc-100 [&_tr:last-child]:border-0"
+                        >
+                            <template
+                                v-if="
+                                    userStore.loading &&
+                                    userStore.users.length === 0
+                                "
+                            >
+                                <TableRow
+                                    v-for="n in 4"
+                                    :key="n"
+                                    class="border-zinc-100 hover:bg-transparent"
+                                >
+                                    <TableCell
+                                        colspan="4"
+                                        class="py-3.5 px-4 sm:px-5"
+                                    >
+                                        <div
+                                            class="grid grid-cols-4 items-center gap-4"
+                                        >
+                                            <Skeleton
+                                                class="h-4 w-36 bg-zinc-100"
+                                            />
+                                            <Skeleton
+                                                class="h-5 w-14 rounded-md bg-zinc-100"
+                                            />
+                                            <Skeleton
+                                                class="h-5 w-16 rounded-md bg-zinc-100"
+                                            />
+                                            <Skeleton
+                                                class="h-4 w-24 ml-auto bg-zinc-100"
+                                            />
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            </template>
+
+                            <TableRow
+                                v-else-if="userStore.users.length === 0"
+                                class="hover:bg-transparent"
+                            >
+                                <TableCell
+                                    colspan="4"
+                                    class="py-12 px-5 text-center text-zinc-500 text-xs"
+                                >
+                                    No system users found.
+                                </TableCell>
+                            </TableRow>
+
+                            <TableRow
+                                v-else
                                 v-for="user in userStore.users"
                                 :key="user.id"
-                                :class="{
-                                    'bg-blue-50': currentUserId === user.id,
-                                }"
+                                :class="[
+                                    'border-zinc-100 transition-colors',
+                                    currentUserId === user.id
+                                        ? 'bg-zinc-50/90'
+                                        : 'hover:bg-zinc-50/70',
+                                ]"
                             >
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <TableCell class="py-3.5 px-4 sm:px-5 truncate">
                                     <div
-                                        class="text-sm font-medium text-gray-900"
+                                        class="font-semibold text-[#0F1115] truncate"
                                     >
                                         {{ user.first_name }}
                                         {{ user.last_name }}
                                     </div>
-                                    <div class="text-sm text-gray-500">
+                                    <div
+                                        class="text-[11px] text-zinc-500 truncate mt-0.5"
+                                    >
                                         {{ user.email }}
                                     </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                </TableCell>
+
+                                <TableCell
+                                    class="py-3.5 px-4 sm:px-5 whitespace-nowrap"
+                                >
                                     <span
-                                        :class="
+                                        :class="[
+                                            'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize border',
                                             user.role?.slug === 'admin'
-                                                ? 'bg-purple-100 text-purple-800'
-                                                : 'bg-green-100 text-green-800'
-                                        "
-                                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full capitalize"
+                                                ? 'bg-[#F8313B]/10 text-[#F8313B] border-[#F8313B]/25'
+                                                : 'bg-zinc-100 text-zinc-700 border-zinc-200/80',
+                                        ]"
                                     >
-                                        {{ user.role?.slug }}
+                                        {{ user.role?.slug || "staff" }}
                                     </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                </TableCell>
+
+                                <TableCell
+                                    class="py-3.5 px-4 sm:px-5 whitespace-nowrap"
+                                >
                                     <span
-                                        :class="
+                                        :class="[
+                                            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize border',
                                             user.status === 'active'
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-gray-100 text-gray-800'
-                                        "
-                                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full capitalize"
+                                                ? 'bg-emerald-50/80 text-emerald-700 border-emerald-200/80'
+                                                : 'bg-zinc-100 text-zinc-500 border-zinc-200/70',
+                                        ]"
                                     >
+                                        <span
+                                            :class="[
+                                                'w-1.5 h-1.5 rounded-full',
+                                                user.status === 'active'
+                                                    ? 'bg-emerald-500'
+                                                    : 'bg-zinc-400',
+                                            ]"
+                                        />
                                         {{ user.status }}
                                     </span>
-                                </td>
-                                <td
-                                    class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"
+                                </TableCell>
+
+                                <TableCell
+                                    class="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap"
                                 >
-                                    <button
-                                        @click="editUser(user)"
-                                        class="text-indigo-600 hover:text-indigo-900 mr-4 transition"
+                                    <div
+                                        class="inline-flex items-center justify-end gap-3"
                                     >
-                                        Edit
-                                    </button>
-                                    <button
-                                        @click="handleToggleStatus(user.id)"
-                                        :class="
-                                            user.status === 'active'
-                                                ? 'text-red-600 hover:text-red-900'
-                                                : 'text-green-600 hover:text-green-900'
-                                        "
-                                        class="transition font-semibold"
-                                    >
-                                        {{
-                                            user.status === "active"
-                                                ? "Deactivate"
-                                                : "Activate"
-                                        }}
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr
-                                v-if="
-                                    userStore.users.length === 0 &&
-                                    !userStore.loading
-                                "
-                            >
-                                <td
-                                    colspan="4"
-                                    class="px-6 py-10 text-center text-gray-500"
-                                >
-                                    No users found.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <div
-                        v-if="userStore.loading"
-                        class="p-6 text-center text-gray-500 animate-pulse"
-                    >
-                        Fetching user records...
-                    </div>
+                                        <button
+                                            type="button"
+                                            @click="editUser(user)"
+                                            class="text-xs font-semibold text-zinc-700 hover:text-[#0F1115] transition-colors cursor-pointer"
+                                        >
+                                            Edit
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            @click="handleToggleStatus(user.id)"
+                                            :class="[
+                                                'text-xs font-semibold transition-colors cursor-pointer',
+                                                user.status === 'active'
+                                                    ? 'text-[#F8313B] hover:text-[#d6222b]'
+                                                    : 'text-emerald-700 hover:text-emerald-900',
+                                            ]"
+                                        >
+                                            {{
+                                                user.status === "active"
+                                                    ? "Deactivate"
+                                                    : "Activate"
+                                            }}
+                                        </button>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
                 </div>
-            </div>
+            </Card>
         </div>
 
-        <!-- Success Confirmation Modal -->
+        <!-- Created User Confirmation Modal -->
         <div
             v-if="showSuccessModal"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4"
+            @click.self="showSuccessModal = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
             <div
-                class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 relative"
+                class="bg-white border border-zinc-200/90 rounded-2xl shadow-xl max-w-md w-full p-6 text-[#0F1115]"
             >
                 <div class="text-center">
                     <div
-                        class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4"
+                        class="mx-auto flex items-center justify-center h-11 w-11 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 mb-3.5"
                     >
-                        <svg
-                            class="h-6 w-6 text-green-600"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M5 13l4 4L19 7"
-                            ></path>
-                        </svg>
+                        <CheckCircle2 class="w-5 h-5" />
                     </div>
-                    <h3 class="text-lg font-medium text-gray-900">
-                        User Created Successfully!
+                    <h3 class="text-base font-bold tracking-tight">
+                        User Created Successfully
                     </h3>
-                    <p class="text-sm text-gray-600 mt-2">
-                        An account has been successfully created for
-                        <strong>{{ createdUserName }}</strong
-                        >. A temporary password has been automatically sent to
-                        their email address via Gmail SMTP.
+                    <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">
+                        An account has been created for
+                        <strong class="font-semibold text-[#0F1115]">{{
+                            createdUserName
+                        }}</strong>
+                        ({{ createdUserEmail }}). A temporary password has been
+                        dispatched to their inbox.
                     </p>
                 </div>
 
-                <div class="mt-6">
-                    <button
+                <div class="mt-5">
+                    <Button
+                        type="button"
                         @click="showSuccessModal = false"
-                        class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+                        class="w-full h-9 rounded-lg bg-[#0F1115] hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
                     >
                         Done
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>
-
-        <button
-            @click="logout"
-            class="mt-8 bg-red-500 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-red-600 transition"
-        >
-            Logout
-        </button>
     </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useUserStore } from "@/stores/userStore";
-import { useAuthStore } from "@/stores/auth";
-import { onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+    Table,
+    TableHeader,
+    TableRow,
+    TableHead,
+    TableBody,
+    TableCell,
+} from "@/components/ui/table";
+import {
+    Users,
+    UserPlus,
+    UserCog,
+    Save,
+    Loader2,
+    CheckCircle2,
+    AlertCircle,
+    X,
+} from "lucide-vue-next";
 
-const router = useRouter();
 const userStore = useUserStore();
-const authStore = useAuthStore();
 
 const initialState = {
     first_name: "",
@@ -346,65 +506,31 @@ const initialState = {
 
 const isEditing = ref(false);
 const currentUserId = ref(null);
-
-// State for the temporary password modal
-const generatedTempPassword = ref("");
 const createdUserName = ref("");
-
+const createdUserEmail = ref("");
 const showSuccessModal = ref(false);
+const feedbackMessage = ref("");
+const feedbackType = ref("success");
 
 const form = ref({ ...initialState });
+
+const setFeedback = (message, type = "success") => {
+    feedbackMessage.value = message;
+    feedbackType.value = type;
+};
 
 const editUser = (user) => {
     isEditing.value = true;
     currentUserId.value = user.id;
+    feedbackMessage.value = "";
+    userStore.errors = null;
 
-    // Fill the form with existing data (no password fields needed)
     form.value = {
-        first_name: user.first_name,
-        last_name: user.last_name,
-        email: user.email,
-        role: user.role?.slug,
+        first_name: user.first_name || "",
+        last_name: user.last_name || "",
+        email: user.email || "",
+        role: user.role?.slug || "staff",
     };
-};
-
-const handleSubmit = async () => {
-    try {
-        let result;
-        const wasEditing = isEditing.value;
-
-        if (wasEditing) {
-            result = await userStore.updateUser(
-                currentUserId.value,
-                form.value,
-            );
-        } else {
-            result = await userStore.addUser(form.value);
-
-            if (result.success) {
-                generatedTempPassword.value = result.tempPassword;
-                createdUserName.value = `${form.value.first_name} ${form.value.last_name}`;
-                showSuccessModal.value = true;
-            }
-        }
-
-        if (result && result.success) {
-            alert(
-                wasEditing
-                    ? "User updated successfully!"
-                    : "User added successfully!",
-            );
-
-            resetForm();
-        }
-    } catch (error) {
-        showSuccessModal.value = false;
-        console.error("Failed operation:", error);
-    }
-};
-
-const handleToggleStatus = async (id) => {
-    await userStore.toggleUserStatus(id);
 };
 
 const resetForm = () => {
@@ -414,28 +540,57 @@ const resetForm = () => {
     userStore.errors = null;
 };
 
-onMounted(() => {
-    userStore.fetchUsers();
-});
+const handleSubmit = async () => {
+    feedbackMessage.value = "";
+    const wasEditing = isEditing.value;
+    const submittedName =
+        `${form.value.first_name} ${form.value.last_name}`.trim();
+    const submittedEmail = form.value.email.trim();
 
-const logout = async () => {
     try {
-        await authStore.logout();
-        router.replace({ name: "Login" });
+        if (wasEditing) {
+            const result = await userStore.updateUser(
+                currentUserId.value,
+                form.value,
+            );
+            if (result?.success) {
+                setFeedback("User details updated successfully.", "success");
+                resetForm();
+            } else {
+                setFeedback(
+                    result?.message || "Failed to update user.",
+                    "error",
+                );
+            }
+        } else {
+            const result = await userStore.addUser(form.value);
+            if (result?.success) {
+                createdUserName.value = submittedName;
+                createdUserEmail.value = submittedEmail;
+                showSuccessModal.value = true;
+                resetForm();
+            } else {
+                setFeedback(
+                    result?.message || "Failed to create user.",
+                    "error",
+                );
+            }
+        }
     } catch (error) {
-        console.error("Logout failed:", error);
+        console.error("Failed operation:", error);
+        setFeedback("An unexpected error occurred while saving.", "error");
     }
 };
 
-const goToSettingsPage = () => {
-    router.push({ name: "SettingsView" });
+const handleToggleStatus = async (id) => {
+    feedbackMessage.value = "";
+    const result = await userStore.toggleUserStatus(id);
+    if (result && result.success === false) {
+        setFeedback(result.message || "Unable to change user status.", "error");
+    }
 };
 
-const goToDashboard = () => {
-    router.push({ name: "DashboardView" });
-};
-
-const goToUserProfile = () => {
-    router.push({ name: "UserProfile" });
-};
+onMounted(() => {
+    userStore.fetchUsers();
+});
 </script>
