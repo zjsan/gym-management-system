@@ -16,7 +16,9 @@ class UserResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'full_name' => trim("{$this->first_name} {$this->last_name}"),
             'email' => $this->email,
             'role' => $this->role ? [
                 'id' => $this->role->id,
