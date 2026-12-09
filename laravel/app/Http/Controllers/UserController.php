@@ -16,10 +16,51 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Returns users with their role object attached
-        return response()->json(User::with('role')->get());//eager loading the slug of the role
+
+        $defaultPerPage = 10;
+
+        $perPage = (int) $request->query('per_page', $defaultPerPage);
+
+        //check if it is integer and greater than 0, and set a maximum limit of 100 to prevent abuse
+        if ($perPage <= 0 || $perPage > 100) {
+            $perPage = $defaultPerPage; // fallback to default 
+        }
+
+        $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
+
+        $query = User::query(); //defining a query
+        try {
+
+            //server-side searching by user email or name of gym users
+            if (!empty($search)) {
+                $query->where(function (Builder $subQuery) use ($search) {
+                    $subQuery->where('email', 'LIKE', "%{$search}%")
+                        ->orWhere('first_name', 'LIKE', "%{$search}%")
+                        ->orWhere('last_name', 'LIKE', "%{$search}%")
+                        ->orWhere(raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%")
+                        ->orWhereHas('role', function (Builder $roleQuery) use ($search) {
+                            $roleQuery->where('slug', 'LIKE', "%{$search}%");
+                        });
+                        
+                });
+            }  
+        
+            //apply default ordering by creation date, showing oldest entries first
+            $query->orderBy('users.created_at', 'asc');
+
+            
+            $users = $query->paginate($perPage);
+
+            // Returns users with their role object attached
+            return response()->json($users::with('role')->get());//eager loading the slug of the role
+            
+        } catch (Exception $e) {
+            Log::error("Failed fetching users: " . $e->getMessage());
+            return response()->json(['error' => 'Unable to retrieve users.'], 500);
+        }
+     
     }
 
     /**
