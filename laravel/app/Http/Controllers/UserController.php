@@ -72,32 +72,41 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreUserRequest $request)
+    public function store(StoreUserRequest $request): JsonResponse
     {
-        //retrive the clean and validated data
         $validated = $request->validated();
 
-        // 1. Find the Role ID based on the slug sent from Vue
+        // ind the Role ID based on the slug sent from Vue
         $role = Role::where('slug', $validated['role'])->firstOrFail();
 
-        $tempPassword = Str::password(10); //secure plaintext password
+        $tempPassword = Str::password(10); // Secure plaintext password
 
-        $user = User::create([
-            'first_name' => $validated['first_name'],
-            'last_name' => $validated['last_name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($tempPassword),
-            'role_id' => $role->id, // Store the role ID in the users table
-            'must_change_password' => true, // Flag newly created users to change password on first login
-        ]);
+        $user = DB::transaction(function () use ($validated, $role, $tempPassword): User {
+            return User::create([
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($tempPassword),
+                'role_id' => $role->id,
+                'must_change_password' => true,
+            ]);
+        });
 
-        // Dispatch the email via Gmail SMTP
-        Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
+        try {
+            Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
+        } catch (Throwable $e) {
+            Log::warning('User created, but failed to send temporary password email', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'exception' => $e,
+            ]);
+        }
 
-        //load the role relationship to return the user with its role data
+        $user->load('role');
+
         return response()->json([
             'message' => 'User created successfully.',
-            'user' => $user->load('role'),
+            'user' => new UserResource($user),
         ], 201);
     }
 
