@@ -31,24 +31,28 @@ class UserController extends Controller
         }
 
         $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
+        $role = $request->query('role'); // filtering by role slug if provided
 
         $query = User::query()->with('role'); // Eager load role before paginating
         try {
 
-           // Server-side searching by user email, name, or role slug
+           // Server-side searching by user email, name
             if (!empty($search)) {
                 $query->where(function (Builder $subQuery) use ($search) {
                     $subQuery->where('email', 'LIKE', "%{$search}%")
                         ->orWhere('first_name', 'LIKE', "%{$search}%")
                         ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere(DB::raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%")
-                        ->orWhereHas('role', function (Builder $roleQuery) use ($search) {
-                            $roleQuery->where('slug', 'LIKE', "%{$search}%");
-                        });
-                        
+                        ->orWhere(DB::raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%");
                 });
             }  
-        
+            
+            // Server-side filtering by role slug
+            if (!empty($role)) {
+                $query->whereHas('role', function (Builder $roleQuery) use ($role) {
+                    $roleQuery->where('slug', $role);
+                });
+            }
+
             //apply default ordering by creation date, showing oldest entries first
             $query->orderBy('users.created_at', 'asc');
 
