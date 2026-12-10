@@ -10,6 +10,8 @@ use App\Http\Requests\StoreUserRequest;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\TemporaryPasswordMail;
+use Illuminate\Support\Facades\DB;
+use App\Http\Resources\UserResource;
 
 class UserController extends Controller
 {
@@ -30,16 +32,16 @@ class UserController extends Controller
 
         $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
 
-        $query = User::query(); //defining a query
+        $query = User::query()->with('role'); // Eager load role before paginating
         try {
 
-            //server-side searching by user email or name of gym users
+           // Server-side searching by user email, name, or role slug
             if (!empty($search)) {
                 $query->where(function (Builder $subQuery) use ($search) {
                     $subQuery->where('email', 'LIKE', "%{$search}%")
                         ->orWhere('first_name', 'LIKE', "%{$search}%")
                         ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere(raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%")
+                        ->orWhere(DB::raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%")
                         ->orWhereHas('role', function (Builder $roleQuery) use ($search) {
                             $roleQuery->where('slug', 'LIKE', "%{$search}%");
                         });
@@ -53,8 +55,8 @@ class UserController extends Controller
             
             $users = $query->paginate($perPage);
 
-            // Returns users with their role object attached
-            return response()->json($users::with('role')->get());//eager loading the slug of the role
+            // Returns users with their role object attached using the UserResource
+            return UserResource::collection($users)->response();
             
         } catch (Exception $e) {
             Log::error("Failed fetching users: " . $e->getMessage());
