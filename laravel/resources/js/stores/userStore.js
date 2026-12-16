@@ -33,14 +33,56 @@ export const useUserStore = defineStore("userStore", {
                         per_page: perPage,
                         search,
                         role,
+                        status: this.statusFilter,
                     },
-                    signal: controller.signa,
+                    signal: controller.signal,
                 });
-                this.users = res.data;
+                const payload = res.data;
+                console.log("Fetched users:", payload);
+
+                // Update only if the request wasn't aborted
+                if (!controller.signal.aborted) {
+                    // Unpack arrays uniformly supporting root arrays, nested resources, or raw page blocks
+                    this.users =
+                        payload.data || (Array.isArray(payload) ? payload : []);
+
+                    // Determine if meta keys are nested (API Resource) or flat root-level parameters (Raw Pagination)
+                    const paginationSource = payload.meta || payload;
+
+                    // Fall back gracefully to local default variables if values are missing
+                    this.currentPage = paginationSource.current_page || page;
+                    this.itemsPerPage = paginationSource.per_page || perPage;
+                    this.lastPage = paginationSource.last_page || 1;
+                    this.totalItems = paginationSource.total || 0;
+
+                    // Clean up controller reference on successful completion
+                    if (this.currentAbortController === controller) {
+                        this.currentAbortController = null;
+                    }
+                }
             } catch (err) {
-                this.errors = err.response.data;
+                if (
+                    err.name === "AbortError" ||
+                    err.name === "CanceledError" ||
+                    api.isCancel?.(err)
+                ) {
+                    console.log("Members fetch request safely aborted.");
+                    return; // Graceful exit
+                }
+
+                // Handle backend/network errors
+                const errMsg =
+                    err.response?.data?.message || "Failed to load members.";
+                this.errors = errMsg;
+                throw err;
             } finally {
-                this.loading = false;
+                // Only set loading to false if this is the active request tracking execution
+                if (
+                    this.currentAbortController === controller ||
+                    this.currentAbortController === null
+                ) {
+                    this.loading = false;
+                }
             }
         },
 
