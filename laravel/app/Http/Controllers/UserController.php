@@ -58,6 +58,11 @@ class UserController extends Controller
                 });
             }
 
+            // Server-side filtering by status slug
+            if (!empty($status)) {
+                $query->where('status', $status);
+            }
+
             //apply default ordering by creation date, showing oldest entries first
             $query->orderBy('users.created_at', 'asc');
 
