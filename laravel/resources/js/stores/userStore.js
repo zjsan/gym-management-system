@@ -4,14 +4,38 @@ import api from "../api/api";
 export const useUserStore = defineStore("userStore", {
     state: () => ({
         users: [],
+        currentPage: 1,
+        itemsPerPage: 10,
+        lastPage: 1, // For disabling next button when on the last page
+        totalItems: 0,
+        statusFilter: "", // 'active', 'deactivated'
         loading: false,
         errors: null,
     }),
     actions: {
-        async fetchUsers() {
+        async fetchUsers(page = 1, perPage = 10, search = "", role = "") {
             this.loading = true;
+            this.errors = null;
+
+            // Clear ongoing request before starting a new one
+            if (this.currentAbortController) {
+                this.currentAbortController.abort();
+            }
+
+            // Initializing a new abort controller for the new request
+            const controller = new AbortController();
+            this.currentAbortController = controller;
+
             try {
-                const res = await api.get("/users");
+                const res = await api.get("/users", {
+                    params: {
+                        page,
+                        per_page: perPage,
+                        search,
+                        role,
+                    },
+                    signal: controller.signa,
+                });
                 this.users = res.data;
             } catch (err) {
                 this.errors = err.response.data;
@@ -27,20 +51,20 @@ export const useUserStore = defineStore("userStore", {
             try {
                 const res = await api.post("/users", userData);
                 this.users.push(res.data.user); // Update UI instantly
-                
+
                 console.log("User added successfully:", res.data.user);
 
-                return { 
+                return {
                     success: true,
-                    message: res.data.message
-                 };
+                    message: res.data.message,
+                };
             } catch (err) {
                 this.error = err.response?.data?.errors || null;
                 console.error("Failed to add user:", err);
-                return { 
-                        success: false,
-                        message: err.response?.data?.message
-                 };
+                return {
+                    success: false,
+                    message: err.response?.data?.message,
+                };
             } finally {
                 this.loading = false;
             }
