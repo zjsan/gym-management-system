@@ -80,11 +80,8 @@ class UserController extends Controller
     public function store(StoreUserRequest $request): JsonResponse
     {
         $validated = $request->validated();
-
-        // ind the Role ID based on the slug sent from Vue
         $role = Role::where('slug', $validated['role'])->firstOrFail();
-
-        $tempPassword = Str::password(10); // Secure plaintext password
+        $tempPassword = Str::password(10);
 
         $user = DB::transaction(function () use ($validated, $role, $tempPassword): User {
             return User::create([
@@ -93,6 +90,7 @@ class UserController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($tempPassword),
                 'role_id' => $role->id,
+                'status' => 'active',
                 'must_change_password' => true,
             ]);
         });
@@ -116,43 +114,52 @@ class UserController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //  
-    }
-
-    /**
      * Update the specified resource in storage.
      */
-    public function update(StoreUserRequest $request, User $user)
-    {
-        //
-        $validated = $request->validated();
-        $role = Role::where('slug', $validated['role'])->firstOrFail();//fetch the role id based on the slug
 
-        // check for self-demotion if necessary
+    public function update(StoreUserRequest $request, User $user): JsonResponse
+    {
+        $validated = $request->validated();
+        $role = Role::where('slug', $validated['role'])->firstOrFail();
+        $currentRoleSlug = $user->role?->slug;
+
         if (auth()->id() === $user->id && $validated['role'] !== 'admin') {
-            return response()->json(['error' => 'You cannot strip administrator privileges from your own account.'], 422);
+            return response()->json([
+                'error' => 'You cannot strip administrator privileges from your own account.',
+            ], 422);
         }
 
-        //update the user table
-        $updateData =[
+        // Last-man-standing guard when demoting the last active user of a role
+        if ($currentRoleSlug && $currentRoleSlug !== $validated['role'] && $user->status === 'active') {
+            $activeInCurrentRole = User::where('status', 'active')
+                ->whereHas('role', fn (Builder $q) => $q->where('slug', $currentRoleSlug))
+                ->count();
+
+            if ($activeInCurrentRole <= 1) {
+                return response()->json([
+                    'error' => "Cannot change role: at least one active {$currentRoleSlug} account must remain.",
+                ], 422);
+            }
+        }
+
+        $updateData = [
             'first_name' => $validated['first_name'],
-            'last_name'  => $validated['last_name'],
-            'email'      => $validated['email'],
-            'role_id'    => $role->id,
+            'last_name' => $validated['last_name'],
+            'email' => $validated['email'],
+            'role_id' => $role->id,
         ];
 
-        //hash the password if it is updated
         if (!empty($validated['password'])) {
             $updateData['password'] = Hash::make($validated['password']);
         }
 
         $user->update($updateData);
+        $user->load('role');
 
-        return response()->json($user->load('role'));
+        return response()->json([
+            'message' => 'User updated successfully.',
+            'user' => new UserResource($user),
+        ]);
     }
 
     // /**
@@ -170,20 +177,35 @@ class UserController extends Controller
     // }
 
 
-    public function toggleStatus(User $user)
+    public function toggleStatus(User $user): JsonResponse
     {
-        // Prevent admin from deactivating their own account
         if (auth()->id() === $user->id) {
-            return response()->json(['error' => 'You cannot deactivate your own administrator account.'], 422);
+            return response()->json([
+                'error' => 'You cannot deactivate your own administrator account.',
+            ], 422);
         }
 
-        // Toggle status
-        $user->status = $user->status === 'active' ? 'deactivated' : 'active';
-        $user->save();
+        $nextStatus = $user->status === 'active' ? 'deactivated' : 'active';
+        $roleSlug = $user->role?->slug;
+
+        if ($user->status === 'active' && $nextStatus === 'deactivated' && $roleSlug) {
+            $activeInRole = User::where('status', 'active')
+                ->whereHas('role', fn (Builder $q) => $q->where('slug', $roleSlug))
+                ->count();
+
+            if ($activeInRole <= 1) {
+                return response()->json([
+                    'error' => "Cannot deactivate: at least one active {$roleSlug} account must remain.",
+                ], 422);
+            }
+        }
+
+        $user->update(['status' => $nextStatus]);
+        $user->load('role');
 
         return response()->json([
             'message' => 'User status updated successfully.',
-            'user' => $user->load('role')
+            'user' => new UserResource($user),
         ]);
     }
 }
