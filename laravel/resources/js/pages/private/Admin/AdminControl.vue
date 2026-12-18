@@ -407,7 +407,7 @@ const filterTabs = [
     { value: "admin", label: "Admins" },
     { value: "staff", label: "Staff" },
     { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
+    { value: "deactivated", label: "Deactivated" },
 ];
 
 const activeFilter = ref("all");
@@ -434,28 +434,6 @@ const loadUsers = async (page = 1) => {
         roleParam,
     );
 };
-
-const filteredUsers = computed(() => {
-    const query = searchQuery.value.trim().toLowerCase();
-
-    return (userStore.users || []).filter((user) => {
-        const roleSlug = user.role?.slug || "staff";
-        const statusSlug = user.status || "active";
-
-        const matchesTab =
-            activeFilter.value === "all" ||
-            roleSlug === activeFilter.value ||
-            statusSlug === activeFilter.value;
-
-        if (!matchesTab) return false;
-        if (!query) return true;
-
-        const fullName =
-            `${user.first_name || ""} ${user.last_name || ""}`.toLowerCase();
-        const email = (user.email || "").toLowerCase();
-        return fullName.includes(query) || email.includes(query);
-    });
-});
 
 const getUserInitials = (user) => {
     const first = user?.first_name?.[0] || "";
