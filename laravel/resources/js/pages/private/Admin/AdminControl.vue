@@ -367,7 +367,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch, onBeforeUnmount } from "vue";
 import { useUserStore } from "@/stores/userStore";
 import { auth, useAuthStore } from "@/stores/auth.js";
 import UserFormModal from "../Components/UserFormModal.vue";
@@ -418,6 +418,22 @@ const currentUserId = ref(null);
 const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
+
+const loggedInUserId = computed(() => authStore.user?.id ?? null);
+
+const loadUsers = async (page = 1) => {
+    const filter = activeFilter.value;
+    const roleParam = filter === "admin" || filter === "staff" ? filter : "";
+    userStore.statusFilter =
+        filter === "active" || filter === "deactivated" ? filter : "";
+
+    await userStore.fetchUsers(
+        page,
+        userStore.itemsPerPage,
+        searchQuery.value.trim(),
+        roleParam,
+    );
+};
 
 const filteredUsers = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
