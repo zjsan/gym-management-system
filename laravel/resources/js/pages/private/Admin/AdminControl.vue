@@ -418,6 +418,7 @@ const currentUserId = ref(null);
 const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
+let searchTimeout = null;
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
@@ -434,6 +435,21 @@ const loadUsers = async (page = 1) => {
         roleParam,
     );
 };
+
+watch(activeFilter, () => {
+    loadUsers(1);
+});
+
+watch(searchQuery, () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        loadUsers(1);
+    }, 300);
+});
+
+onBeforeUnmount(() => {
+    clearTimeout(searchTimeout);
+});
 
 const getUserInitials = (user) => {
     const first = user?.first_name?.[0] || "";
