@@ -37,9 +37,9 @@
                         class="hidden sm:inline text-xs text-zinc-500 tabular-nums font-medium"
                     >
                         <strong class="font-semibold text-[#0F1115]">{{
-                            filteredUsers.length
+                            userStore.totalItems
                         }}</strong>
-                        {{ filteredUsers.length === 1 ? "user" : "users" }}
+                        {{ userStore.totalItems === 1 ? "user" : "users" }}
                     </span>
                 </div>
 
@@ -180,7 +180,7 @@
 
                         <!-- Empty State -->
                         <TableRow
-                            v-else-if="filteredUsers.length === 0"
+                            v-else-if="userStore.users.length === 0"
                             class="hover:bg-transparent"
                         >
                             <TableCell
@@ -219,7 +219,7 @@
 
                         <!-- User Rows -->
                         <TableRow
-                            v-for="user in filteredUsers"
+                            v-for="user in userStore.users"
                             :key="user.id"
                             class="group border-zinc-100 hover:bg-zinc-50/80 transition-colors"
                         >
@@ -315,11 +315,11 @@
                                             type="button"
                                             :disabled="
                                                 userStore.loading ||
-                                                user.id === currentUserId
+                                                user.id === loggedInUserId
                                             "
                                             @click="handleToggleStatus(user.id)"
                                             :title="
-                                                user.id === currentUserId
+                                                user.id === loggedInUserId
                                                     ? 'Cannot change your own active status'
                                                     : user.status === 'active'
                                                       ? 'Deactivate user'
@@ -346,23 +346,114 @@
                 </Table>
             </div>
 
-            <!-- Footer -->
+            <!-- Footer + Pagination -->
             <div
                 class="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 bg-zinc-50/60 border-t border-zinc-200/80 gap-3"
             >
                 <div class="text-[11px] text-zinc-500 font-medium tabular-nums">
-                    Showing
-                    <span class="text-[#0F1115] font-semibold">{{
-                        filteredUsers.length
-                    }}</span>
-                    of
-                    <span class="text-[#0F1115] font-semibold">{{
-                        userStore.users.length
-                    }}</span>
-                    {{ userStore.users.length === 1 ? "user" : "users" }}
+                    <template v-if="userStore.totalItems > 0">
+                        Showing
+                        <span class="text-[#0F1115] font-semibold">{{
+                            (userStore.currentPage - 1) *
+                                userStore.itemsPerPage +
+                            1
+                        }}</span>
+                        to
+                        <span class="text-[#0F1115] font-semibold">{{
+                            Math.min(
+                                userStore.currentPage * userStore.itemsPerPage,
+                                userStore.totalItems,
+                            )
+                        }}</span>
+                        of
+                        <span class="text-[#0F1115] font-semibold">{{
+                            userStore.totalItems
+                        }}</span>
+                        {{ userStore.totalItems === 1 ? "user" : "users" }}
+                    </template>
+                    <template v-else>Showing 0 users</template>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        :disabled="
+                            userStore.loading || userStore.currentPage <= 1
+                        "
+                        @click="loadUsers(userStore.currentPage - 1)"
+                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                    >
+                        Previous
+                    </Button>
+                    <span
+                        class="text-[11px] text-zinc-600 font-medium tabular-nums px-1"
+                    >
+                        Page {{ userStore.currentPage }} of
+                        {{ userStore.lastPage }}
+                    </span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        :disabled="
+                            userStore.loading ||
+                            userStore.currentPage >= userStore.lastPage
+                        "
+                        @click="loadUsers(userStore.currentPage + 1)"
+                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                    >
+                        Next
+                    </Button>
                 </div>
             </div>
         </Card>
+
+        <!-- Create / Edit User Modal -->
+        <UserFormModal
+            v-model:open="isFormModalOpen"
+            :is-editing="isEditing"
+            :initial-data="editingUserData"
+            :loading="userStore.loading"
+            :errors="userStore.errors"
+            @submit="handleFormSubmit"
+        />
+
+        <!-- Created User Confirmation Dialog -->
+        <Dialog v-model:open="showSuccessModal">
+            <DialogContent class="sm:max-w-md">
+                <div class="flex items-center gap-2.5">
+                    <div
+                        class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center"
+                    >
+                        <Check class="w-4 h-4" />
+                    </div>
+                    <div>
+                        <DialogTitle class="text-sm font-bold text-[#0F1115]">
+                            User account created
+                        </DialogTitle>
+                        <DialogDescription class="text-xs text-zinc-500">
+                            Temporary credentials were emailed to
+                            <span class="font-semibold text-[#0F1115]">{{
+                                createdUserName
+                            }}</span
+                            >.
+                        </DialogDescription>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-4">
+                    <Button
+                        type="button"
+                        size="sm"
+                        @click="showSuccessModal = false"
+                        class="cursor-pointer"
+                    >
+                        Done
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>
 
