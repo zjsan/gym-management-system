@@ -369,6 +369,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useUserStore } from "@/stores/userStore";
+import { auth, useAuthStore } from "@/stores/auth.js";
 import UserFormModal from "../Components/UserFormModal.vue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -399,6 +400,7 @@ import {
 } from "lucide-vue-next";
 
 const userStore = useUserStore();
+const authStore = useAuthStore();
 
 const filterTabs = [
     { value: "all", label: "All Users" },
