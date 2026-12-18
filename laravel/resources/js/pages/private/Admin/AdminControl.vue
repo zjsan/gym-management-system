@@ -457,9 +457,12 @@ const getUserInitials = (user) => {
     return `${first}${last}`.toUpperCase() || "U";
 };
 
-const handleResetFilters = () => {
+const handleResetFilters = async () => {
+    clearTimeout(searchTimeout);
     activeFilter.value = "all";
     searchQuery.value = "";
+    userStore.statusFilter = "";
+    await loadUsers(1);
 };
 
 const openCreateModal = () => {
