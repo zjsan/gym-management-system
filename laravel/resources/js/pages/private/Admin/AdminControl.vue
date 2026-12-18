@@ -509,6 +509,8 @@ const handleFormSubmit = async (payload) => {
                 showSuccessModal.value = true;
             }
         }
+
+        await loadUsers(userStore.currentPage);
     } catch (error) {
         console.error("Failed operation:", error);
     }
