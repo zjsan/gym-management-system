@@ -369,7 +369,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, onBeforeUnmount } from "vue";
 import { useUserStore } from "@/stores/userStore";
-import { auth, useAuthStore } from "@/stores/auth.js";
+import { useAuthStore } from "@/stores/auth.js";
 import UserFormModal from "../Components/UserFormModal.vue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -508,9 +508,8 @@ const handleFormSubmit = async (payload) => {
                     `${payload.first_name} ${payload.last_name}`.trim();
                 showSuccessModal.value = true;
             }
+            await loadUsers(userStore.currentPage); //load the users list on success submission
         }
-
-        await loadUsers(userStore.currentPage);
     } catch (error) {
         console.error("Failed operation:", error);
     }
