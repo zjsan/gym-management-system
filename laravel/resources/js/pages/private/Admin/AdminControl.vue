@@ -517,7 +517,10 @@ const handleFormSubmit = async (payload) => {
 };
 
 const handleToggleStatus = async (id) => {
-    await userStore.toggleUserStatus(id);
+    const result = await userStore.toggleUserStatus(id);
+    if (result?.success) {
+        await loadUsers(userStore.currentPage);
+    }
 };
 
 onMounted(() => {
