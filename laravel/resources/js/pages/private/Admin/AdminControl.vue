@@ -519,6 +519,6 @@ const handleToggleStatus = async (id) => {
 };
 
 onMounted(() => {
-    userStore.fetchUsers();
+    loadUsers(1);
 });
 </script>
