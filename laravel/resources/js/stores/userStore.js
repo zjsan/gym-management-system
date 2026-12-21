@@ -8,12 +8,17 @@ export const useUserStore = defineStore("userStore", {
         itemsPerPage: 10,
         lastPage: 1, // For disabling next button when on the last page
         totalItems: 0,
-        statusFilter: "", // 'active', 'deactivated'
         loading: false,
         errors: null,
     }),
     actions: {
-        async fetchUsers(page = 1, perPage = 10, search = "", role = "") {
+        async fetchUsers(
+            page = 1,
+            perPage = 10,
+            search = "",
+            role = "",
+            status = "",
+        ) {
             this.loading = true;
             this.errors = null;
 
@@ -33,7 +38,7 @@ export const useUserStore = defineStore("userStore", {
                         per_page: perPage,
                         search,
                         role,
-                        status: this.statusFilter,
+                        status,
                     },
                     signal: controller.signal,
                 });
