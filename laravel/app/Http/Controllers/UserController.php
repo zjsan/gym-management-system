@@ -37,6 +37,7 @@ class UserController extends Controller
 
         $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
         $role = $request->query('role'); // filtering by role slug if provided
+        $status = $request->query('status'); //filtering by status if provided
 
         $query = User::query()->with('role'); // Eager load role before paginating
         try {
