@@ -516,7 +516,7 @@ const loggedInUserId = computed(() => authStore.user?.id ?? null);
 const loadUsers = async (page = 1) => {
     const filter = activeFilter.value;
     const roleParam = filter === "admin" || filter === "staff" ? filter : "";
-    userStore.statusFilter =
+    const statusParam =
         filter === "active" || filter === "deactivated" ? filter : "";
 
     await userStore.fetchUsers(
@@ -524,6 +524,7 @@ const loadUsers = async (page = 1) => {
         userStore.itemsPerPage,
         searchQuery.value.trim(),
         roleParam,
+        statusParam,
     );
 };
 
