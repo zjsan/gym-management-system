@@ -510,23 +510,33 @@ const currentUserId = ref(null);
 const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
+const errorMessage = ref("");
 let searchTimeout = null;
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
-const loadUsers = async (page = 1) => {
-    const filter = activeFilter.value;
-    const roleParam = filter === "admin" || filter === "staff" ? filter : "";
-    const statusParam =
-        filter === "active" || filter === "deactivated" ? filter : "";
+const loadUsers = async (page = 1, statusParam = searchQuery.value) => {
+    try {
+        errorMessage.value = "";
+        const filter = activeFilter.value;
+        const roleParam =
+            filter === "admin" || filter === "staff" ? filter : "";
+        const statusParam =
+            filter === "active" || filter === "deactivated" ? filter : "";
 
-    await userStore.fetchUsers(
-        page,
-        userStore.itemsPerPage,
-        searchQuery.value.trim(),
-        roleParam,
-        statusParam,
-    );
+        await userStore.fetchUsers(
+            page,
+            userStore.itemsPerPage,
+            searchQuery.value.trim(),
+            roleParam,
+            statusParam,
+        );
+    } catch (err) {
+        errorMessage.value =
+            err?.response?.data?.message ||
+            err?.message ||
+            "Failed to load users.";
+    }
 };
 
 const {
@@ -542,15 +552,24 @@ const {
     goToPage,
 } = usePagination(userStore, loadUsers);
 
+const debouncedSearch = debounce((targetQuery) => {
+    loadUsers(1, targetQuery);
+}, 500);
+
 watch(activeFilter, () => {
+    debouncedSearch.cancel();
     loadUsers(1);
 });
 
-watch(searchQuery, () => {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => {
-        loadUsers(1);
-    }, 300);
+watch(searchQuery, (newVal, oldVal) => {
+    const currentText = newVal?.trim() || "";
+    const previousText = oldVal?.trim() || "";
+
+    if (currentText === previousText) {
+        return;
+    }
+
+    debouncedSearch(currentText);
 });
 
 onBeforeUnmount(() => {
