@@ -25,59 +25,61 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search'   => ['nullable', 'string', 'max:100'],
+            'role'     => ['nullable', 'string', 'max:50'],
+            'status'   => ['nullable', 'string', 'in:active,deactivated'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'page'     => ['nullable', 'integer', 'min:1'],
+        ]);
 
-        $defaultPerPage = 10;
+        $perPage = $validated['per_page'] ?? 10;
+        $search  = isset($validated['search']) ? trim($validated['search']) : null;
+        $role    = $validated['role'] ?? null;
+        $status  = $validated['status'] ?? null;
 
-        $perPage = (int) $request->query('per_page', $defaultPerPage);
+        $query = User::query()->with('role');
 
-        //check if it is integer and greater than 0, and set a maximum limit of 100 to prevent abuse
-        if ($perPage <= 0 || $perPage > 100) {
-            $perPage = $defaultPerPage; // fallback to default 
-        }
-
-        $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
-        $role = $request->query('role'); // filtering by role slug if provided
-        $status = $request->query('status'); //filtering by status if provided
-
-        $query = User::query()->with('role'); // Eager load role before paginating
         try {
-
-           // Server-side searching by user email, name
             if (!empty($search)) {
-                $query->where(function (Builder $subQuery) use ($search) {
-                    $subQuery->where('email', 'LIKE', "%{$search}%")
-                        ->orWhere('first_name', 'LIKE', "%{$search}%")
-                        ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere(DB::raw('CONCAT(first_name, " ", last_name)'), 'LIKE', "%{$search}%");
+
+                //escape special characters for LIKE query to prevent SQL injection and ensure accurate search results
+                $escapedSearch = str_replace(
+                    ['\\', '%', '_'],
+                    ['\\\\', '\\%', '\\_'],
+                    $search
+                );
+
+                $query->where(function (Builder $subQuery) use ($escapedSearch) {
+                    $subQuery->where('email', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhere('first_name', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhere('last_name', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$escapedSearch}%"]);
                 });
-            }  
-            
-            // Server-side filtering by role slug
+            }
+
             if (!empty($role)) {
                 $query->whereHas('role', function (Builder $roleQuery) use ($role) {
                     $roleQuery->where('slug', $role);
                 });
             }
 
-            // Server-side filtering by status slug
             if (!empty($status)) {
                 $query->where('status', $status);
             }
 
-            //apply default ordering by creation date, showing oldest entries first
             $query->orderBy('users.created_at', 'asc');
 
-            
             $users = $query->paginate($perPage);
 
-            // Returns users with their role object attached using the UserResource
             return UserResource::collection($users)->response();
-            
-        } catch (Exception $e) {
-            Log::error("Failed fetching users: " . $e->getMessage());
-            return response()->json(['error' => 'Unable to retrieve users.'], 500);
+        } catch (Throwable $e) {
+            Log::error('Failed fetching users: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Unable to retrieve users.',
+            ], 500);
         }
-     
     }
 
     /**
