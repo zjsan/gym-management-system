@@ -529,6 +529,19 @@ const loadUsers = async (page = 1) => {
     );
 };
 
+const {
+    currentPage,
+    lastPage,
+    totalItems,
+    isLoading,
+    visiblePages,
+    rangeStart,
+    rangeEnd,
+    prevPage,
+    nextPage,
+    goToPage,
+} = usePagination(userStore, loadUsers);
+
 watch(activeFilter, () => {
     loadUsers(1);
 });
@@ -601,7 +614,7 @@ const handleFormSubmit = async (payload) => {
                     `${payload.first_name} ${payload.last_name}`.trim();
                 showSuccessModal.value = true;
             }
-            await loadUsers(userStore.currentPage); //load the users list on success submission
+            await loadUsers(currentPage.value); //load the users list on success submission
         }
     } catch (error) {
         console.error("Failed operation:", error);
@@ -611,11 +624,11 @@ const handleFormSubmit = async (payload) => {
 const handleToggleStatus = async (id) => {
     const result = await userStore.toggleUserStatus(id);
     if (result?.success) {
-        await loadUsers(userStore.currentPage);
+        await loadUsers(currentPage.value);
     }
 };
 
 onMounted(() => {
-    loadUsers(1);
+    loadUsers(currentPage.value || 1);
 });
 </script>
