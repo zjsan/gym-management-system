@@ -555,6 +555,9 @@ watch(searchQuery, () => {
 
 onBeforeUnmount(() => {
     clearTimeout(searchTimeout);
+    if (userStore.currentAbortController) {
+        userStore.currentAbortController.abort();
+    }
 });
 
 const getUserInitials = (user) => {
