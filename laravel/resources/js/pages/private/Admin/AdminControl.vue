@@ -490,6 +490,7 @@ import {
     X,
 } from "lucide-vue-next";
 import { usePagination } from "@/composables/usePagination";
+import debounce from "lodash.debounce";
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
