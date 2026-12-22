@@ -59,6 +59,7 @@ export const useUserStore = defineStore("userStore", {
                     this.itemsPerPage = paginationSource.per_page || perPage;
                     this.lastPage = paginationSource.last_page || 1;
                     this.totalItems = paginationSource.total || 0;
+                    this.statusFilter = status;
 
                     // Clean up controller reference on successful completion
                     if (this.currentAbortController === controller) {
@@ -71,13 +72,13 @@ export const useUserStore = defineStore("userStore", {
                     err.name === "CanceledError" ||
                     api.isCancel?.(err)
                 ) {
-                    console.log("Members fetch request safely aborted.");
+                    console.log("Users fetch request safely aborted.");
                     return; // Graceful exit
                 }
 
                 // Handle backend/network errors
                 const errMsg =
-                    err.response?.data?.message || "Failed to load members.";
+                    err.response?.data?.message || "Failed to load users.";
                 this.errors = errMsg;
                 throw err;
             } finally {
