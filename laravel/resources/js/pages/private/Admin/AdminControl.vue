@@ -1,5 +1,25 @@
 <template>
     <div class="space-y-5">
+        <!-- Error Alert (Fetch & Guard Rejections) -->
+        <div
+            v-if="errorMessage"
+            role="alert"
+            class="flex items-start justify-between gap-3 rounded-xl border border-[#F8313B]/25 bg-[#F8313B]/[0.06] px-4 py-3 text-xs text-[#0F1115]"
+        >
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-[#F8313B] shrink-0" />
+                <p class="font-medium text-[#991b1b]">{{ errorMessage }}</p>
+            </div>
+            <button
+                type="button"
+                @click="errorMessage = ''"
+                aria-label="Dismiss error"
+                class="text-[#991b1b]/70 hover:text-[#991b1b] transition-colors cursor-pointer shrink-0"
+            >
+                <X class="w-4 h-4" />
+            </button>
+        </div>
+
         <!-- Single Self-Contained User Directory Card -->
         <Card
             class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
@@ -624,6 +644,7 @@ const openEditModal = (user) => {
 
 const handleFormSubmit = async (payload) => {
     try {
+        errorMessage.value = "";
         const wasEditing = isEditing.value;
         const result = wasEditing
             ? await userStore.updateUser(currentUserId.value, payload)
@@ -642,14 +663,32 @@ const handleFormSubmit = async (payload) => {
             await loadUsers(currentPage.value); //load the users list on success submission
         }
     } catch (error) {
-        console.error("Failed operation:", error);
+        errorMessage.value =
+            error?.response?.data?.error ||
+            error?.response?.data?.message ||
+            error?.message ||
+            "Failed user operation.";
     }
 };
 
 const handleToggleStatus = async (id) => {
-    const result = await userStore.toggleUserStatus(id);
-    if (result?.success) {
-        await loadUsers(currentPage.value);
+    try {
+        errorMessage.value = "";
+        const result = await userStore.toggleUserStatus(id);
+        if (result?.success) {
+            await loadUsers(currentPage.value);
+        } else if (result?.error || userStore.errors) {
+            errorMessage.value =
+                result?.error ||
+                userStore.errors ||
+                "Unable to update user status.";
+        }
+    } catch (err) {
+        errorMessage.value =
+            err?.response?.data?.error ||
+            err?.response?.data?.message ||
+            err?.message ||
+            "Unable to update user status.";
     }
 };
 
