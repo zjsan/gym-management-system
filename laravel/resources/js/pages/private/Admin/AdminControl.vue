@@ -516,7 +516,7 @@ let searchTimeout = null;
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
-const loadUsers = async (page = 1, statusParam = searchQuery.value) => {
+const loadUsers = async (page = 1, searchKeyword = searchQuery.value) => {
     try {
         errorMessage.value = "";
         const filter = activeFilter.value;
@@ -528,7 +528,7 @@ const loadUsers = async (page = 1, statusParam = searchQuery.value) => {
         await userStore.fetchUsers(
             page,
             userStore.itemsPerPage,
-            searchQuery.value.trim(),
+            searchKeyword.trim(),
             roleParam,
             statusParam,
         );
@@ -574,7 +574,7 @@ watch(searchQuery, (newVal, oldVal) => {
 });
 
 onBeforeUnmount(() => {
-    clearTimeout(searchTimeout);
+    debouncedSearch.cancel();
     if (userStore.currentAbortController) {
         userStore.currentAbortController.abort();
     }
@@ -587,11 +587,11 @@ const getUserInitials = (user) => {
 };
 
 const handleResetFilters = async () => {
-    clearTimeout(searchTimeout);
+    debouncedSearch.cancel();
     activeFilter.value = "all";
     searchQuery.value = "";
     userStore.statusFilter = "";
-    await loadUsers(1);
+    await loadUsers(1, "");
 };
 
 const openCreateModal = () => {
