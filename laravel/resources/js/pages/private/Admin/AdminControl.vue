@@ -351,58 +351,61 @@
                 class="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 bg-zinc-50/60 border-t border-zinc-200/80 gap-3"
             >
                 <div class="text-[11px] text-zinc-500 font-medium tabular-nums">
-                    <template v-if="userStore.totalItems > 0">
+                    <template v-if="totalItems > 0">
                         Showing
                         <span class="text-[#0F1115] font-semibold">{{
-                            (userStore.currentPage - 1) *
-                                userStore.itemsPerPage +
-                            1
+                            rangeStart
                         }}</span>
                         to
                         <span class="text-[#0F1115] font-semibold">{{
-                            Math.min(
-                                userStore.currentPage * userStore.itemsPerPage,
-                                userStore.totalItems,
-                            )
+                            rangeEnd
                         }}</span>
                         of
                         <span class="text-[#0F1115] font-semibold">{{
-                            userStore.totalItems
+                            totalItems
                         }}</span>
-                        {{ userStore.totalItems === 1 ? "user" : "users" }}
+                        {{ totalItems === 1 ? "user" : "users" }}
                     </template>
                     <template v-else>Showing 0 users</template>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div v-if="lastPage > 1" class="flex items-center gap-1.5">
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        :disabled="
-                            userStore.loading || userStore.currentPage <= 1
-                        "
-                        @click="loadUsers(userStore.currentPage - 1)"
-                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                        :disabled="isLoading || currentPage <= 1"
+                        @click="prevPage"
+                        class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                     >
                         Previous
                     </Button>
-                    <span
-                        class="text-[11px] text-zinc-600 font-medium tabular-nums px-1"
+
+                    <Button
+                        v-for="page in visiblePages"
+                        :key="page"
+                        type="button"
+                        :variant="page === currentPage ? 'default' : 'outline'"
+                        size="sm"
+                        :disabled="isLoading"
+                        @click="goToPage(page)"
+                        :class="[
+                            'h-8 min-w-8 px-2.5 text-xs font-semibold tabular-nums cursor-pointer',
+                            page === currentPage
+                                ? 'bg-[#0F1115] text-white border-[#0F1115] hover:bg-zinc-800'
+                                : 'bg-white text-zinc-700 hover:text-[#0F1115]',
+                        ]"
                     >
-                        Page {{ userStore.currentPage }} of
-                        {{ userStore.lastPage }}
-                    </span>
+                        {{ page }}
+                    </Button>
+
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        :disabled="
-                            userStore.loading ||
-                            userStore.currentPage >= userStore.lastPage
-                        "
-                        @click="loadUsers(userStore.currentPage + 1)"
-                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                        :disabled="isLoading || currentPage >= lastPage"
+                        @click="nextPage"
+                        class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                     >
                         Next
                     </Button>
@@ -512,7 +515,6 @@ const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
 const errorMessage = ref("");
-let searchTimeout = null;
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
