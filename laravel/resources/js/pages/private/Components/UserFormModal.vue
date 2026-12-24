@@ -269,6 +269,7 @@ const handleSubmit = () => {
 };
 
 const handleOpenChange = (value) => {
+    if (props.loading) return;
     emit("update:open", value);
 };
 </script>
