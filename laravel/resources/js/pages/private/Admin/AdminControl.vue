@@ -1,23 +1,21 @@
 <template>
     <div class="space-y-5">
-        <!-- Error Alert (Fetch & Guard Rejections) -->
-        <div
-            v-if="errorMessage"
-            role="alert"
-            class="flex items-start justify-between gap-3 rounded-xl border border-[#F8313B]/25 bg-[#F8313B]/[0.06] px-4 py-3 text-xs text-[#0F1115]"
-        >
-            <div class="flex items-center gap-2.5">
-                <span class="w-2 h-2 rounded-full bg-[#F8313B] shrink-0" />
-                <p class="font-medium text-[#991b1b]">{{ errorMessage }}</p>
-            </div>
-            <button
-                type="button"
-                @click="errorMessage = ''"
-                aria-label="Dismiss error"
-                class="text-[#991b1b]/70 hover:text-[#991b1b] transition-colors cursor-pointer shrink-0"
-            >
-                <X class="w-4 h-4" />
-            </button>
+        <!-- Top Status Banners -->
+        <div class="space-y-2.5">
+            <StatusBanner
+                v-if="errorMessage"
+                variant="error"
+                :message="errorMessage"
+                @dismiss="errorMessage = ''"
+            />
+
+            <StatusBanner
+                v-if="successMessage"
+                variant="success"
+                :message="successMessage"
+                :auto-dismiss-ms="5000"
+                @dismiss="successMessage = ''"
+            />
         </div>
 
         <!-- Single Self-Contained User Directory Card -->
@@ -561,6 +559,7 @@ import { ref, computed, onMounted, watch, onBeforeUnmount } from "vue";
 import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/auth.js";
 import UserFormModal from "../Components/UserFormModal.vue";
+import StatusBanner from "../Components/StatusBanner.vue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -620,6 +619,7 @@ const currentUserId = ref(null);
 const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
+const successMessage = ref("");
 const errorMessage = ref("");
 const pendingToggleUser = ref(null);
 const isStatusDialogOpen = ref(false);
