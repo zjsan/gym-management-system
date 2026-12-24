@@ -353,11 +353,19 @@
                                                     : 'text-emerald-700 hover:bg-emerald-50',
                                             ]"
                                         >
-                                            {{
-                                                user.status === "active"
-                                                    ? "Deactivate"
-                                                    : "Activate"
-                                            }}
+                                            <span
+                                                v-if="
+                                                    togglingUserId === user.id
+                                                "
+                                                >Updating...</span
+                                            >
+                                            <span v-else>
+                                                {{
+                                                    user.status === "active"
+                                                        ? "Deactivate"
+                                                        : "Activate"
+                                                }}
+                                            </span>
                                         </button>
                                     </div>
                                 </div>
