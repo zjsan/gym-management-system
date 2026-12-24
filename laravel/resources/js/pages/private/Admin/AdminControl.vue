@@ -475,18 +475,17 @@
                     <AlertDialogCancel
                         :disabled="userStore.mutating"
                         @click="closeStatusDialog"
-                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                        class="h-8 px-3 rounded-lg border border-zinc-200/90 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 hover:text-[#0F1115] cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                     >
                         Cancel
                     </AlertDialogCancel>
-                    <AlertDialogAction
+
+                    <Button
+                        type="button"
                         :disabled="userStore.mutating"
-                        @click.prevent="confirmToggleStatus"
+                        @click="confirmToggleStatus"
                         :class="[
-                            'h-8 px-3 text-xs font-semibold cursor-pointer',
-                            pendingToggleUser?.status === 'active'
-                                ? 'bg-[#F8313B] hover:bg-[#e0242e] text-white'
-                                : 'bg-[#0F1115] hover:bg-zinc-800 text-white',
+                            'h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none bg-[#F8313B] hover:bg-[#e0242e] text-white',
                         ]"
                     >
                         <span v-if="userStore.mutating">Updating...</span>
@@ -497,7 +496,7 @@
                                     : "Activate Account"
                             }}
                         </span>
-                    </AlertDialogAction>
+                    </Button>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
@@ -776,6 +775,7 @@ const confirmToggleStatus = async () => {
     togglingUserId.value = targetUser.id;
 
     try {
+        console.log(targetUser.id);
         const result = await userStore.toggleUserStatus(targetUser.id);
 
         if (result?.success) {
