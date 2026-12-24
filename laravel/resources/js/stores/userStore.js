@@ -122,6 +122,7 @@ export const useUserStore = defineStore("userStore", {
 
         async updateUser(id, userData) {
             this.loading = true;
+            this.errors = null;
             try {
                 const res = await api.put(`/users/${id}`, userData);
 
@@ -130,7 +131,7 @@ export const useUserStore = defineStore("userStore", {
 
                 //check if it successully found the user
                 if (index !== -1) {
-                    this.users[index] = res.data; //swap the old data from the new data
+                    this.users[index] = res.data.user || res.data; //swap the old data from the new data
                 }
 
                 return { success: true };
