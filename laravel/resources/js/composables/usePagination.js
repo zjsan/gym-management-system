@@ -1,52 +1,63 @@
 import { computed, ref } from "vue";
 
-//accepting the store and the optional onPageChange callback function to remember the last page number
-export function usePagination(store, onPageChange = null) {
-    // Map reactive values directly from whatever store is passed in
-    const currentPage = computed(() => store.currentPage);
-    const lastPage = computed(() => store.lastPage);
-    const itemsPerPage = computed(() => store.itemsPerPage);
-    const totalItems = computed(() => store.totalItems);
-    const isLoading = computed(() => store.loading);
+/**
+ * Reusable pagination composable that reads pagination state from a Pinia store
+ * and triggers page transitions via a custom callback (e.g., filter-aware loader)
+ * or a named store fetch method.
+ *
+ * @param {Object} store - Reactive Pinia store containing pagination fields
+ * @param {Function|null} onPageChange - Custom handler receiving (pageNumber)
+ * @param {Object} options - Optional configuration { fetchMethodName }
+ */
+export function usePagination(store, onPageChange = null, options = {}) {
+    const { fetchMethodName = null } = options;
+
+    // Normalize reactive store fields with safe defaults to avoid NaN or undefined UI states
+    const currentPage = computed(() => Number(store.currentPage) || 1);
+    const lastPage = computed(() => Number(store.lastPage) || 1);
+    const itemsPerPage = computed(() => Number(store.itemsPerPage) || 10);
+    const totalItems = computed(() => Number(store.totalItems) || 0);
+    const isLoading = computed(() => Boolean(store.loading));
     const error = computed(() => store.errors);
 
-    // Local error state if components want to hook into errors caught here
+    // Stores a string error message if a page-change handler throws
     const paginationError = ref(null);
 
-    // Centralize the execution of a page change
+    /**
+     * Executes the page transition using `onPageChange` first, or falls back to
+     * `store[fetchMethodName](pageNumber)` if configured.
+     */
     const executePageChange = async (pageNumber) => {
-        try{
-           if (onPageChange) {
-            // Runs the component's loadPage function (preserves filters)
-            await onPageChange(pageNumber);
-           }
+        paginationError.value = null;
 
-           //fallback if the onPagechange has an error
-           else{
+        try {
+            // component supplies its own loader so active search/filters stay intact
+            if (typeof onPageChange === "function") {
+                await onPageChange(pageNumber);
+                return;
+            }
 
-                //dynamic direct store execution 
-                const fetchMethodName = Object.keys(store).find(
-                    (key) => key.startsWith("fetch") && typeof store[key] === "function"
-                );
+            // call a named store method directly instead of scanning Object.keys(store)
+            if (fetchMethodName && typeof store[fetchMethodName] === "function") {
+                await store[fetchMethodName](pageNumber);
+                return;
+            }
 
-                if (fetchMethodName) {
-                    await store[fetchMethodName](pageNumber);
-                } else {
-                    console.warn("[usePagination]: No valid page change handler or store fetch method found.");
-                }
-           }
-        }
-        catch (err) {
-            paginationError.value = err?.message || err || "An error occurred during page transition.";
+            console.warn(
+                "[usePagination]: No onPageChange callback or valid fetchMethodName provided.",
+            );
+        } catch (err) {
+            // Always store a readable string message rather than a raw error object
+            paginationError.value =
+                err?.message || "An error occurred during page transition.";
             console.error("[usePagination Error]:", err);
-            
-            // Re-throw so the component's try/catch can also see it
+
+            // Re-throw so calling components can handle or display the error if needed
             throw err;
         }
-
     };
 
-    // Core Navigation Actions
+    // Move to the previous page unless already on page 1 or currently loading
     const prevPage = async () => {
         if (isLoading.value) return;
         if (currentPage.value > 1) {
@@ -54,6 +65,7 @@ export function usePagination(store, onPageChange = null) {
         }
     };
 
+    // Move to the next page unless already on the last page or currently loading
     const nextPage = async () => {
         if (isLoading.value) return;
         if (currentPage.value < lastPage.value) {
@@ -61,10 +73,12 @@ export function usePagination(store, onPageChange = null) {
         }
     };
 
+    // Jump directly to a specific valid integer page different from `currentPage`
     const goToPage = async (page) => {
         if (isLoading.value) return;
         const pageNumber = Number(page);
         if (
+            Number.isInteger(pageNumber) &&
             pageNumber >= 1 &&
             pageNumber <= lastPage.value &&
             pageNumber !== currentPage.value
@@ -73,19 +87,21 @@ export function usePagination(store, onPageChange = null) {
         }
     };
 
-    // Sliding Window Pagination Logic
+    // Computes a fixed-width sliding window of page numbers around `currentPage`
     const visiblePages = computed(() => {
         const current = currentPage.value;
         const last = lastPage.value;
-        const delta = 2; // Easily tweakable block size
+        const delta = 2; // Number of pages to show on each side of currentPage when possible
 
         let start = Math.max(1, current - delta);
         let end = Math.min(last, current + delta);
 
-        // Extra protection to ensure consistent width when clicking boundaries
+        // Expand `end` if near the start so the button window stays consistent
         if (current - start < delta) {
             end = Math.min(last, end + (delta - (current - start)));
         }
+
+        // Expand `start` if near the end so the button window stays consistent
         if (end - current < delta) {
             start = Math.max(1, start - (delta - (end - current)));
         }
@@ -97,23 +113,25 @@ export function usePagination(store, onPageChange = null) {
         return range;
     });
 
-    // Item Range Counter Display Calculations
+    // First item index shown on the current page (1-based; 0 when empty)
     const rangeStart = computed(() => {
         if (totalItems.value === 0) return 0;
         return (currentPage.value - 1) * itemsPerPage.value + 1;
     });
 
+    // Last item index shown on the current page, capped at `totalItems`
     const rangeEnd = computed(() => {
         const end = currentPage.value * itemsPerPage.value;
         return end > totalItems.value ? totalItems.value : end;
     });
 
-    // Expose variables and methods cleanly to the components
     return {
         currentPage,
         lastPage,
+        itemsPerPage,
         totalItems,
         isLoading,
+        error,
         paginationError,
         visiblePages,
         rangeStart,
