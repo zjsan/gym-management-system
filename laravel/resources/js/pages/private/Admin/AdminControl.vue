@@ -374,70 +374,20 @@
             </div>
 
             <!-- Footer + Pagination -->
-            <div
-                class="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 bg-zinc-50/60 border-t border-zinc-200/80 gap-3"
-            >
-                <div class="text-[11px] text-zinc-500 font-medium tabular-nums">
-                    <template v-if="totalItems > 0">
-                        Showing
-                        <span class="text-[#0F1115] font-semibold">{{
-                            rangeStart
-                        }}</span>
-                        to
-                        <span class="text-[#0F1115] font-semibold">{{
-                            rangeEnd
-                        }}</span>
-                        of
-                        <span class="text-[#0F1115] font-semibold">{{
-                            totalItems
-                        }}</span>
-                        {{ totalItems === 1 ? "user" : "users" }}
-                    </template>
-                    <template v-else>Showing 0 users</template>
-                </div>
-
-                <div v-if="lastPage > 1" class="flex items-center gap-1.5">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        :disabled="isLoading || currentPage <= 1"
-                        @click="prevPage"
-                        class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-                    >
-                        Previous
-                    </Button>
-
-                    <Button
-                        v-for="page in visiblePages"
-                        :key="page"
-                        type="button"
-                        :variant="page === currentPage ? 'default' : 'outline'"
-                        size="sm"
-                        :disabled="isLoading"
-                        @click="goToPage(page)"
-                        :class="[
-                            'h-8 min-w-8 px-2.5 text-xs font-semibold tabular-nums cursor-pointer',
-                            page === currentPage
-                                ? 'bg-[#0F1115] text-white border-[#0F1115] hover:bg-zinc-800'
-                                : 'bg-white text-zinc-700 hover:text-[#0F1115]',
-                        ]"
-                    >
-                        {{ page }}
-                    </Button>
-
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        :disabled="isLoading || currentPage >= lastPage"
-                        @click="nextPage"
-                        class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-                    >
-                        Next
-                    </Button>
-                </div>
-            </div>
+            <TablePagination
+                :current-page="currentPage"
+                :last-page="lastPage"
+                :total-items="totalItems"
+                :range-start="rangeStart"
+                :range-end="rangeEnd"
+                :visible-pages="visiblePages"
+                :disabled="isLoading"
+                singular-label="user"
+                plural-label="users"
+                @prev="prevPage"
+                @next="nextPage"
+                @go-to="goToPage"
+            />
         </Card>
 
         <!-- Toggle Status Confirmation AlertDialog -->
@@ -560,6 +510,7 @@ import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/auth.js";
 import UserFormModal from "../Components/UserFormModal.vue";
 import StatusBanner from "../Components/StatusBanner.vue";
+import TablePagination from "../Components/TablePagination.vue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
