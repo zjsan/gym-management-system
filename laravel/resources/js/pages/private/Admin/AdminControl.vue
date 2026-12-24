@@ -334,10 +334,11 @@
                                         <button
                                             type="button"
                                             :disabled="
-                                                userStore.loading ||
+                                                userStore.mutating ||
+                                                togglingUserId === user.id ||
                                                 user.id === loggedInUserId
                                             "
-                                            @click="handleToggleStatus(user.id)"
+                                            @click="openStatusDialog(user)"
                                             :title="
                                                 user.id === loggedInUserId
                                                     ? 'Cannot change your own active status'
@@ -432,6 +433,74 @@
                 </div>
             </div>
         </Card>
+
+        <!-- Toggle Status Confirmation AlertDialog -->
+        <AlertDialog
+            :open="isStatusDialogOpen"
+            @update:open="handleStatusDialogOpenChange"
+        >
+            <AlertDialogContent class="sm:max-w-md">
+                <AlertDialogHeader>
+                    <AlertDialogTitle class="text-sm font-bold text-[#0F1115]">
+                        {{
+                            pendingToggleUser?.status === "active"
+                                ? "Deactivate user account?"
+                                : "Activate user account?"
+                        }}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription
+                        class="text-xs text-zinc-500 leading-relaxed"
+                    >
+                        <template v-if="pendingToggleUser?.status === 'active'">
+                            This will immediately revoke login access for
+                            <span class="font-semibold text-[#0F1115]">
+                                {{ pendingToggleUser?.first_name }}
+                                {{ pendingToggleUser?.last_name }}
+                            </span>
+                            while keeping historical shift and audit records
+                            intact.
+                        </template>
+                        <template v-else>
+                            This will restore system login access for
+                            <span class="font-semibold text-[#0F1115]">
+                                {{ pendingToggleUser?.first_name }}
+                                {{ pendingToggleUser?.last_name }}
+                            </span>
+                            .
+                        </template>
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+
+                <AlertDialogFooter class="mt-2 gap-2">
+                    <AlertDialogCancel
+                        :disabled="userStore.mutating"
+                        @click="closeStatusDialog"
+                        class="h-8 px-3 text-xs font-semibold cursor-pointer"
+                    >
+                        Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                        :disabled="userStore.mutating"
+                        @click.prevent="confirmToggleStatus"
+                        :class="[
+                            'h-8 px-3 text-xs font-semibold cursor-pointer',
+                            pendingToggleUser?.status === 'active'
+                                ? 'bg-[#F8313B] hover:bg-[#e0242e] text-white'
+                                : 'bg-[#0F1115] hover:bg-zinc-800 text-white',
+                        ]"
+                    >
+                        <span v-if="userStore.mutating">Updating...</span>
+                        <span v-else>
+                            {{
+                                pendingToggleUser?.status === "active"
+                                    ? "Deactivate Account"
+                                    : "Activate Account"
+                            }}
+                        </span>
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <!-- Create / Edit User Modal -->
         <UserFormModal
