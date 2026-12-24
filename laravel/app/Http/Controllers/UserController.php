@@ -7,7 +7,6 @@ use App\Http\Resources\UserResource;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\Role;
 use App\Models\User;
-use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +20,7 @@ use Throwable;
 class UserController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a paginated listing of users with optional search, role, and status filters.
      */
     public function index(Request $request): JsonResponse
     {
@@ -38,12 +37,10 @@ class UserController extends Controller
         $role    = $validated['role'] ?? null;
         $status  = $validated['status'] ?? null;
 
-        $query = User::query()->with('role');
-
         try {
-            if (!empty($search)) {
+            $query = User::query()->with('role');
 
-                //escape special characters for LIKE query to prevent SQL injection and ensure accurate search results
+            if (!empty($search)) {
                 $escapedSearch = str_replace(
                     ['\\', '%', '_'],
                     ['\\\\', '\\%', '\\_'],
@@ -74,7 +71,9 @@ class UserController extends Controller
 
             return UserResource::collection($users)->response();
         } catch (Throwable $e) {
-            Log::error('Failed fetching users: ' . $e->getMessage());
+            Log::error('Failed fetching users', [
+                'exception' => $e,
+            ]);
 
             return response()->json([
                 'message' => 'Unable to retrieve users.',
@@ -83,137 +82,199 @@ class UserController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created user and dispatch temporary credentials.
      */
     public function store(StoreUserRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $role = Role::where('slug', $validated['role'])->firstOrFail();
-        $tempPassword = Str::password(10);
-
-        $user = DB::transaction(function () use ($validated, $role, $tempPassword): User {
-            return User::create([
-                'first_name' => $validated['first_name'],
-                'last_name' => $validated['last_name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($tempPassword),
-                'role_id' => $role->id,
-                'status' => 'active',
-                'must_change_password' => true,
-            ]);
-        });
 
         try {
-            Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
+            $role = Role::where('slug', $validated['role'])->firstOrFail();
+            $tempPassword = Str::password(10);
+
+            $user = DB::transaction(function () use ($validated, $role, $tempPassword): User {
+                return User::create([
+                    'first_name'           => $validated['first_name'],
+                    'last_name'            => $validated['last_name'],
+                    'email'                => $validated['email'],
+                    'password'             => Hash::make($tempPassword),
+                    'role_id'              => $role->id,
+                    'status'               => 'active',
+                    'must_change_password' => true,
+                ]);
+            });
+
+            try {
+                Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
+            } catch (Throwable $mailException) {
+                Log::warning('User created, but failed to send temporary password email', [
+                    'user_id'   => $user->id,
+                    'email'     => $user->email,
+                    'exception' => $mailException,
+                ]);
+            }
+
+            $user->load('role');
+
+            return response()->json([
+                'message' => 'User created successfully.',
+                'user'    => new UserResource($user),
+            ], 201);
         } catch (Throwable $e) {
-            Log::warning('User created, but failed to send temporary password email', [
-                'user_id' => $user->id,
-                'email' => $user->email,
+            Log::error('Failed creating user', [
+                'email'     => $validated['email'] ?? null,
                 'exception' => $e,
             ]);
+
+            return response()->json([
+                'message' => 'Unable to create user account.',
+            ], 500);
         }
-
-        $user->load('role');
-
-        return response()->json([
-            'message' => 'User created successfully.',
-            'user' => new UserResource($user),
-        ], 201);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update an existing user with self-demotion and last-man-standing guardrails.
      */
-
     public function update(StoreUserRequest $request, User $user): JsonResponse
     {
         $validated = $request->validated();
-        $role = Role::where('slug', $validated['role'])->firstOrFail();
-        $currentRoleSlug = $user->role?->slug;
 
-        if (auth()->id() === $user->id && $validated['role'] !== 'admin') {
-            return response()->json([
-                'error' => 'You cannot strip administrator privileges from your own account.',
-            ], 422);
-        }
+        try {
+            $role = Role::where('slug', $validated['role'])->firstOrFail();
+            $currentRoleSlug = $user->role?->slug;
 
-        // Last-man-standing guard when demoting the last active user of a role
-        if ($currentRoleSlug && $currentRoleSlug !== $validated['role'] && $user->status === 'active') {
-            $activeInCurrentRole = User::where('status', 'active')
-                ->whereHas('role', fn (Builder $q) => $q->where('slug', $currentRoleSlug))
-                ->count();
-
-            if ($activeInCurrentRole <= 1) {
+            if ((int) auth()->id() === (int) $user->id && $validated['role'] !== 'admin') {
                 return response()->json([
-                    'error' => "Cannot change role: at least one active {$currentRoleSlug} account must remain.",
+                    'error' => 'You cannot remove administrator privileges from your own account.',
                 ], 422);
             }
+
+            $guardError = null;
+
+            DB::transaction(function () use ($user, $role, $validated, $currentRoleSlug, &$guardError): void {
+                $lockedUser = User::whereKey($user->id)->lockForUpdate()->first();
+
+                if (!$lockedUser) {
+                    $guardError = 'User account could not be found.';
+                    return;
+                }
+
+                if (
+                    $currentRoleSlug &&
+                    $currentRoleSlug !== $validated['role'] &&
+                    $lockedUser->status === 'active'
+                ) {
+                    $activeInCurrentRole = User::where('status', 'active')
+                        ->whereHas('role', fn (Builder $q) => $q->where('slug', $currentRoleSlug))
+                        ->lockForUpdate()
+                        ->count();
+
+                    if ($activeInCurrentRole <= 1) {
+                        $guardError = "Cannot change role: at least one active {$currentRoleSlug} account must remain.";
+                        return;
+                    }
+                }
+
+                $updateData = [
+                    'first_name' => $validated['first_name'],
+                    'last_name'  => $validated['last_name'],
+                    'email'      => $validated['email'],
+                    'role_id'    => $role->id,
+                ];
+
+                if (!empty($validated['password'])) {
+                    $updateData['password'] = Hash::make($validated['password']);
+                }
+
+                $lockedUser->update($updateData);
+            });
+
+            if ($guardError) {
+                return response()->json([
+                    'error' => $guardError,
+                ], 422);
+            }
+
+            $user->refresh()->load('role');
+
+            return response()->json([
+                'message' => 'User updated successfully.',
+                'user'    => new UserResource($user),
+            ], 200);
+        } catch (Throwable $e) {
+            Log::error('Failed updating user', [
+                'user_id'   => $user->id,
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to update user account.',
+            ], 500);
         }
-
-        $updateData = [
-            'first_name' => $validated['first_name'],
-            'last_name' => $validated['last_name'],
-            'email' => $validated['email'],
-            'role_id' => $role->id,
-        ];
-
-        if (!empty($validated['password'])) {
-            $updateData['password'] = Hash::make($validated['password']);
-        }
-
-        $user->update($updateData);
-        $user->load('role');
-
-        return response()->json([
-            'message' => 'User updated successfully.',
-            'user' => new UserResource($user),
-        ]);
     }
 
-    // /**
-    //  * Remove the specified resource from storage.
-    //  */
-    // public function destroy(User $user)
-    // {
-    //     // Prevent admin from deleting their own account
-    //     if (auth()->id() === $user->id) {
-    //         return response()->json(['error' => 'You cannot delete your own active administrator account.'], 422);
-    //     }
-        
-    //     $user->delete();
-    //         return response()->json(['message' => 'User deleted'], 200);
-    // }
-
-
+    /**
+     * Toggle active/deactivated status non-destructively with self-lockout and last-man-standing guardrails.
+     */
     public function toggleStatus(User $user): JsonResponse
     {
-        if (auth()->id() === $user->id) {
+        if ((int) auth()->id() === (int) $user->id) {
             return response()->json([
-                'error' => 'You cannot deactivate your own administrator account.',
+                'error' => 'You cannot change the status of your own account.',
             ], 422);
         }
 
-        $nextStatus = $user->status === 'active' ? 'deactivated' : 'active';
-        $roleSlug = $user->role?->slug;
+        try {
+            $guardError = null;
+            $nextStatus = null;
 
-        if ($user->status === 'active' && $nextStatus === 'deactivated' && $roleSlug) {
-            $activeInRole = User::where('status', 'active')
-                ->whereHas('role', fn (Builder $q) => $q->where('slug', $roleSlug))
-                ->count();
+            DB::transaction(function () use ($user, &$nextStatus, &$guardError): void {
+                $lockedUser = User::whereKey($user->id)->lockForUpdate()->first();
 
-            if ($activeInRole <= 1) {
+                if (!$lockedUser) {
+                    $guardError = 'User account could not be found.';
+                    return;
+                }
+
+                $nextStatus = $lockedUser->status === 'active' ? 'deactivated' : 'active';
+                $roleSlug = $user->role?->slug;
+
+                if ($lockedUser->status === 'active' && $nextStatus === 'deactivated' && $roleSlug) {
+                    $activeInRole = User::where('status', 'active')
+                        ->whereHas('role', fn (Builder $q) => $q->where('slug', $roleSlug))
+                        ->lockForUpdate()
+                        ->count();
+
+                    if ($activeInRole <= 1) {
+                        $guardError = "Cannot deactivate: at least one active {$roleSlug} account must remain.";
+                        return;
+                    }
+                }
+
+                $lockedUser->update(['status' => $nextStatus]);
+            });
+
+            if ($guardError) {
                 return response()->json([
-                    'error' => "Cannot deactivate: at least one active {$roleSlug} account must remain.",
+                    'error' => $guardError,
                 ], 422);
             }
+
+            $user->refresh()->load('role');
+
+            return response()->json([
+                'message' => "User status set to {$nextStatus} successfully.",
+                'user'    => new UserResource($user),
+            ], 200);
+        } catch (Throwable $e) {
+            Log::error('Failed toggling user status', [
+                'user_id'   => $user->id,
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to update user status.',
+            ], 500);
         }
-
-        $user->update(['status' => $nextStatus]);
-        $user->load('role');
-
-        return response()->json([
-            'message' => 'User status updated successfully.',
-            'user' => new UserResource($user),
-        ]);
     }
 }
