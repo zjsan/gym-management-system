@@ -512,6 +512,16 @@ import {
     Check,
     X,
 } from "lucide-vue-next";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { usePagination } from "@/composables/usePagination";
 import debounce from "lodash.debounce";
 
@@ -535,6 +545,9 @@ const editingUserData = ref({});
 const createdUserName = ref("");
 const showSuccessModal = ref(false);
 const errorMessage = ref("");
+const pendingToggleUser = ref(null);
+const isStatusDialogOpen = ref(false);
+const togglingUserId = ref(null);
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
@@ -680,6 +693,54 @@ const handleToggleStatus = async (id) => {
 
     errorMessage.value =
         result?.message || userStore.errors || "Unable to update user status.";
+};
+
+const openStatusDialog = (user) => {
+    if (!user || user.id === loggedInUserId.value) return;
+    pendingToggleUser.value = user;
+    isStatusDialogOpen.value = true;
+};
+
+const closeStatusDialog = () => {
+    if (userStore.mutating) return;
+    isStatusDialogOpen.value = false;
+    pendingToggleUser.value = null;
+};
+
+const handleStatusDialogOpenChange = (open) => {
+    if (!open && !userStore.mutating) {
+        isStatusDialogOpen.value = false;
+        pendingToggleUser.value = null;
+    }
+};
+
+const confirmToggleStatus = async () => {
+    const targetUser = pendingToggleUser.value;
+    if (!targetUser) return;
+
+    errorMessage.value = "";
+    togglingUserId.value = targetUser.id;
+
+    try {
+        const result = await userStore.toggleUserStatus(targetUser.id);
+
+        if (result?.success) {
+            isStatusDialogOpen.value = false;
+            pendingToggleUser.value = null;
+            await loadUsers(currentPage.value);
+            return;
+        }
+
+        // Keep dialog open or close it—closing and surfacing the guard/error banner is usually clearest
+        isStatusDialogOpen.value = false;
+        pendingToggleUser.value = null;
+        errorMessage.value =
+            result?.message ||
+            userStore.errors ||
+            "Unable to update user status.";
+    } finally {
+        togglingUserId.value = null;
+    }
 };
 
 onMounted(() => {
