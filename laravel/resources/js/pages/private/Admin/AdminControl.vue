@@ -539,26 +539,25 @@ const errorMessage = ref("");
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
 const loadUsers = async (page = 1, searchKeyword = searchQuery.value) => {
-    try {
-        errorMessage.value = "";
-        const filter = activeFilter.value;
-        const roleParam =
-            filter === "admin" || filter === "staff" ? filter : "";
-        const statusParam =
-            filter === "active" || filter === "deactivated" ? filter : "";
+    errorMessage.value = "";
 
-        await userStore.fetchUsers(
-            page,
-            userStore.itemsPerPage,
-            searchKeyword.trim(),
-            roleParam,
-            statusParam,
-        );
-    } catch (err) {
+    const filter = activeFilter.value;
+    const roleParam = filter === "admin" || filter === "staff" ? filter : "";
+    const statusParam =
+        filter === "active" || filter === "deactivated" ? filter : "";
+
+    const result = await userStore.fetchUsers(
+        page,
+        userStore.itemsPerPage,
+        searchKeyword.trim(),
+        roleParam,
+        statusParam,
+    );
+
+    // Ignore intentional request cancellations caused by fast typing/filtering
+    if (!result?.success && !result?.aborted) {
         errorMessage.value =
-            err?.response?.data?.message ||
-            err?.message ||
-            "Failed to load users.";
+            result?.message || userStore.errors || "Failed to load users.";
     }
 };
 
@@ -612,7 +611,6 @@ const handleResetFilters = async () => {
     debouncedSearch.cancel();
     activeFilter.value = "all";
     searchQuery.value = "";
-    userStore.statusFilter = "";
     await loadUsers(1, "");
 };
 
@@ -643,53 +641,45 @@ const openEditModal = (user) => {
 };
 
 const handleFormSubmit = async (payload) => {
-    try {
-        errorMessage.value = "";
-        const wasEditing = isEditing.value;
-        const result = wasEditing
-            ? await userStore.updateUser(currentUserId.value, payload)
-            : await userStore.addUser(payload);
+    errorMessage.value = "";
+    const wasEditing = isEditing.value;
 
-        if (result?.success) {
-            isFormModalOpen.value = false;
-            isEditing.value = false;
-            currentUserId.value = null;
+    const result = wasEditing
+        ? await userStore.updateUser(currentUserId.value, payload)
+        : await userStore.addUser(payload);
 
-            if (!wasEditing) {
-                createdUserName.value =
-                    `${payload.first_name} ${payload.last_name}`.trim();
-                showSuccessModal.value = true;
-            }
-            await loadUsers(currentPage.value); //load the users list on success submission
+    if (result?.success) {
+        isFormModalOpen.value = false;
+        isEditing.value = false;
+        currentUserId.value = null;
+
+        if (!wasEditing) {
+            createdUserName.value =
+                `${payload.first_name} ${payload.last_name}`.trim();
+            showSuccessModal.value = true;
         }
-    } catch (error) {
-        errorMessage.value =
-            error?.response?.data?.error ||
-            error?.response?.data?.message ||
-            error?.message ||
-            "Failed user operation.";
+
+        await loadUsers(currentPage.value);
+        return;
     }
+
+    errorMessage.value =
+        result?.message || userStore.errors || "Failed user operation.";
 };
 
+// Temporary direct call until wired to your shadcn AlertDialog confirmation flow
 const handleToggleStatus = async (id) => {
-    try {
-        errorMessage.value = "";
-        const result = await userStore.toggleUserStatus(id);
-        if (result?.success) {
-            await loadUsers(currentPage.value);
-        } else if (result?.error || userStore.errors) {
-            errorMessage.value =
-                result?.error ||
-                userStore.errors ||
-                "Unable to update user status.";
-        }
-    } catch (err) {
-        errorMessage.value =
-            err?.response?.data?.error ||
-            err?.response?.data?.message ||
-            err?.message ||
-            "Unable to update user status.";
+    errorMessage.value = "";
+
+    const result = await userStore.toggleUserStatus(id);
+
+    if (result?.success) {
+        await loadUsers(currentPage.value);
+        return;
     }
+
+    errorMessage.value =
+        result?.message || userStore.errors || "Unable to update user status.";
 };
 
 onMounted(() => {
