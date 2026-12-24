@@ -2,12 +2,14 @@ import { defineStore } from "pinia";
 import api from "../api/api";
 
 export const useUserStore = defineStore("userStore", {
-    state: () => ({
+        state: () => ({
         users: [],
         currentPage: 1,
         itemsPerPage: 10,
-        lastPage: 1, // For disabling next button when on the last page
+        lastPage: 1,
         totalItems: 0,
+        statusFilter: "",
+        currentAbortController: null,
         loading: false,
         errors: null,
     }),
@@ -94,7 +96,7 @@ export const useUserStore = defineStore("userStore", {
 
         async addUser(userData) {
             this.loading = true;
-            this.error = null; //clear previous error
+            this.errors = null; //clear previous error
 
             try {
                 const res = await api.post("/users", userData);
@@ -107,7 +109,7 @@ export const useUserStore = defineStore("userStore", {
                     message: res.data.message,
                 };
             } catch (err) {
-                this.error = err.response?.data?.errors || null;
+                this.errors = err.response?.data?.errors || null;
                 console.error("Failed to add user:", err);
                 return {
                     success: false,
