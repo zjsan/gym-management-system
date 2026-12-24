@@ -1,133 +1,110 @@
 <template>
     <div
-        class="flex flex-col sm:flex-row items-center justify-between px-6 py-4 bg-slate-50/40 border-t border-slate-200/80 gap-4"
+        class="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 bg-zinc-50/60 border-t border-zinc-200/80 gap-3"
     >
-        <div class="text-xs text-slate-500 font-medium order-2 sm:order-1">
-            Showing
-            <span class="text-slate-800 font-semibold">{{ rangeStart }}</span>
-            to
-            <span class="text-slate-800 font-semibold">{{ rangeEnd }}</span>
-            of
-            <span class="text-slate-800 font-semibold">{{ totalItems }}</span>
-            {{ itemLabel }}
+        <!-- Left: Item Range Summary -->
+        <div class="text-[11px] text-zinc-500 font-medium tabular-nums">
+            <template v-if="totalItems > 0">
+                Showing
+                <span class="text-[#0F1115] font-semibold">{{
+                    rangeStart
+                }}</span>
+                to
+                <span class="text-[#0F1115] font-semibold">{{ rangeEnd }}</span>
+                of
+                <span class="text-[#0F1115] font-semibold">{{
+                    totalItems
+                }}</span>
+                {{ totalItems === 1 ? singularLabel : pluralLabel }}
+            </template>
+            <template v-else>Showing 0 {{ pluralLabel }}</template>
         </div>
 
-        <div
-            class="flex items-center gap-1.5 order-1 sm:order-2 w-full sm:w-auto justify-end"
-        >
-            <button
+        <!-- Right: Page Controls (only shown when multiple pages exist) -->
+        <div v-if="lastPage > 1" class="flex items-center gap-1.5">
+            <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                :disabled="disabled || currentPage <= 1"
                 @click="emit('prev')"
-                :disabled="currentPage === 1 || loading"
-                class="inline-flex items-center justify-center min-w-8 h-8 px-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium shadow-sm transition-all hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed cursor-pointer select-none"
+                class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-3.5 h-3.5 mr-1"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M15 19l-7-7 7-7"
-                    />
-                </svg>
-                Prev
-            </button>
+                Previous
+            </Button>
 
-            <div class="hidden md:flex items-center gap-1">
-                <button
-                    v-if="visiblePages[0] > 1"
-                    type="button"
-                    @click="emit('go-to', 1)"
-                    :disabled="loading"
-                    class="w-8 h-8 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 disabled:opacity-50"
-                >
-                    1
-                </button>
-
-                <span
-                    v-if="visiblePages[0] > 2"
-                    class="text-slate-400 text-xs px-1"
-                    >...</span
-                >
-
-                <button
-                    v-for="page in visiblePages"
-                    :key="page"
-                    type="button"
-                    @click="emit('go-to', page)"
-                    :disabled="loading"
-                    :class="[
-                        'w-8 h-8 rounded-lg text-xs font-semibold border transition-all cursor-pointer select-none',
-                        currentPage === page
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/10'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 disabled:opacity-50',
-                    ]"
-                >
-                    {{ page }}
-                </button>
-
-                <span
-                    v-if="visiblePages[visiblePages.length - 1] < lastPage - 1"
-                    class="text-slate-400 text-xs px-1"
-                    >...</span
-                >
-
-                <button
-                    v-if="visiblePages[visiblePages.length - 1] < lastPage"
-                    type="button"
-                    @click="emit('go-to', lastPage)"
-                    :disabled="loading"
-                    class="w-8 h-8 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 disabled:opacity-50"
-                >
-                    {{ lastPage }}
-                </button>
-            </div>
-
-            <span class="text-xs font-medium text-slate-500 md:hidden px-2">
-                Page {{ currentPage }} of {{ lastPage }}
-            </span>
-
-            <button
+            <Button
+                v-for="page in visiblePages"
+                :key="page"
                 type="button"
+                :variant="page === currentPage ? 'default' : 'outline'"
+                size="sm"
+                :disabled="disabled"
+                @click="emit('go-to', page)"
+                :class="[
+                    'h-8 min-w-8 px-2.5 text-xs font-semibold tabular-nums cursor-pointer',
+                    page === currentPage
+                        ? 'bg-[#0F1115] text-white border-[#0F1115] hover:bg-zinc-800'
+                        : 'bg-white text-zinc-700 hover:text-[#0F1115]',
+                ]"
+            >
+                {{ page }}
+            </Button>
+
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                :disabled="disabled || currentPage >= lastPage"
                 @click="emit('next')"
-                :disabled="currentPage === lastPage || loading"
-                class="inline-flex items-center justify-center min-w-8 h-8 px-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium shadow-sm transition-all hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed cursor-pointer select-none"
+                class="h-8 px-3 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
             >
                 Next
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-3.5 h-3.5 ml-1"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M9 5l7 7-7 7"
-                    />
-                </svg>
-            </button>
+            </Button>
         </div>
     </div>
 </template>
 
 <script setup>
+import { Button } from "@/components/ui/button";
+
 defineProps({
-    currentPage: { type: Number, required: true },
-    lastPage: { type: Number, required: true },
-    totalItems: { type: Number, required: true },
-    rangeStart: { type: Number, required: true },
-    rangeEnd: { type: Number, required: true },
-    visiblePages: { type: Array, required: true },
-    loading: { type: Boolean, default: false },
-    itemLabel: { type: String, default: "entries" },
+    currentPage: {
+        type: Number,
+        required: true,
+    },
+    lastPage: {
+        type: Number,
+        required: true,
+    },
+    totalItems: {
+        type: Number,
+        required: true,
+    },
+    rangeStart: {
+        type: Number,
+        required: true,
+    },
+    rangeEnd: {
+        type: Number,
+        required: true,
+    },
+    visiblePages: {
+        type: Array,
+        default: () => [],
+    },
+    disabled: {
+        type: Boolean,
+        default: false,
+    },
+    singularLabel: {
+        type: String,
+        default: "item",
+    },
+    pluralLabel: {
+        type: String,
+        default: "items",
+    },
 });
 
 const emit = defineEmits(["prev", "next", "go-to"]);
