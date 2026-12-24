@@ -104,9 +104,13 @@ class UserController extends Controller
                 ]);
             });
 
+            $emailSent = true;
+
             try {
                 Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
             } catch (Throwable $mailException) {
+                $emailSent = false;
+
                 Log::warning('User created, but failed to send temporary password email', [
                     'user_id'   => $user->id,
                     'email'     => $user->email,
@@ -117,9 +121,13 @@ class UserController extends Controller
             $user->load('role');
 
             return response()->json([
-                'message' => 'User created successfully.',
-                'user'    => new UserResource($user),
+                'message'    => $emailSent
+                    ? 'User created successfully.'
+                    : 'User created, but the temporary password email could not be sent.',
+                'email_sent' => $emailSent,
+                'user'       => new UserResource($user),
             ], 201);
+            
         } catch (Throwable $e) {
             Log::error('Failed creating user', [
                 'email'     => $validated['email'] ?? null,
