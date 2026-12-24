@@ -680,21 +680,6 @@ const handleFormSubmit = async (payload) => {
         result?.message || userStore.errors || "Failed user operation.";
 };
 
-// Temporary direct call until wired to your shadcn AlertDialog confirmation flow
-const handleToggleStatus = async (id) => {
-    errorMessage.value = "";
-
-    const result = await userStore.toggleUserStatus(id);
-
-    if (result?.success) {
-        await loadUsers(currentPage.value);
-        return;
-    }
-
-    errorMessage.value =
-        result?.message || userStore.errors || "Unable to update user status.";
-};
-
 const openStatusDialog = (user) => {
     if (!user || user.id === loggedInUserId.value) return;
     pendingToggleUser.value = user;
@@ -731,7 +716,7 @@ const confirmToggleStatus = async () => {
             return;
         }
 
-        // Keep dialog open or close it—closing and surfacing the guard/error banner is usually clearest
+        // Keep dialog open or close it—closing and surfacing the guard/error banner
         isStatusDialogOpen.value = false;
         pendingToggleUser.value = null;
         errorMessage.value =
