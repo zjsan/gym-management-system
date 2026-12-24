@@ -629,7 +629,6 @@ const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
 const loadUsers = async (page = 1, searchKeyword = searchQuery.value) => {
     errorMessage.value = "";
-    successMessage.value = "";
 
     const filter = activeFilter.value;
     const roleParam = filter === "admin" || filter === "staff" ? filter : "";
@@ -750,13 +749,13 @@ const handleFormSubmit = async (payload) => {
             showSuccessModal.value = true;
         }
 
+        await loadUsers(currentPage.value);
+
         successMessage.value =
             result.message ||
             (wasEditing
                 ? "User account updated successfully."
                 : "User account created successfully.");
-
-        await loadUsers(currentPage.value);
         return;
     }
 
