@@ -57,9 +57,9 @@
                         class="hidden sm:inline text-xs text-zinc-500 tabular-nums font-medium"
                     >
                         <strong class="font-semibold text-[#0F1115]">{{
-                            userStore.totalItems
+                            totalItems
                         }}</strong>
-                        {{ userStore.totalItems === 1 ? "user" : "users" }}
+                        {{ totalItems === 1 ? "user" : "users" }}
                     </span>
                 </div>
 
