@@ -629,6 +629,7 @@ const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
 const loadUsers = async (page = 1, searchKeyword = searchQuery.value) => {
     errorMessage.value = "";
+    successMessage.value = "";
 
     const filter = activeFilter.value;
     const roleParam = filter === "admin" || filter === "staff" ? filter : "";
@@ -731,6 +732,7 @@ const openEditModal = (user) => {
 
 const handleFormSubmit = async (payload) => {
     errorMessage.value = "";
+    successMessage.value = "";
     const wasEditing = isEditing.value;
 
     const result = wasEditing
@@ -747,6 +749,12 @@ const handleFormSubmit = async (payload) => {
                 `${payload.first_name} ${payload.last_name}`.trim();
             showSuccessModal.value = true;
         }
+
+        successMessage.value =
+            result.message ||
+            (wasEditing
+                ? "User account updated successfully."
+                : "User account created successfully.");
 
         await loadUsers(currentPage.value);
         return;
@@ -780,20 +788,21 @@ const confirmToggleStatus = async () => {
     if (!targetUser) return;
 
     errorMessage.value = "";
+    successMessage.value = "";
     togglingUserId.value = targetUser.id;
 
     try {
-        console.log(targetUser.id);
         const result = await userStore.toggleUserStatus(targetUser.id);
 
         if (result?.success) {
             isStatusDialogOpen.value = false;
             pendingToggleUser.value = null;
+            successMessage.value =
+                result.message || "User account status updated.";
             await loadUsers(currentPage.value);
             return;
         }
 
-        // Keep dialog open or close it—closing and surfacing the guard/error banner
         isStatusDialogOpen.value = false;
         pendingToggleUser.value = null;
         errorMessage.value =
