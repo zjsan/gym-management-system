@@ -109,7 +109,7 @@ export const useUserStore = defineStore("userStore", {
                     message: res.data.message,
                 };
             } catch (err) {
-                this.errors = err.response?.data?.errors || null;
+                this.errors = err.response?.data?.error || err.response?.data?.message || null;
                 console.error("Failed to add user:", err);
                 return {
                     success: false,
@@ -136,7 +136,7 @@ export const useUserStore = defineStore("userStore", {
 
                 return { success: true };
             } catch (error) {
-                this.errors = error.response?.data?.errors;
+                this.errors = error.response?.data?.error || error.response?.data?.message;
                 return { success: false };
             } finally {
                 this.loading = false;
@@ -181,7 +181,7 @@ export const useUserStore = defineStore("userStore", {
 
                 return { success: true };
             } catch (error) {
-                this.errors = error.response?.data?.errors;
+                this.errors = error.response?.data?.error || error.response?.data?.message;
                 console.error("Failed to toggle user status:", error);
                 return { success: false };
             } finally {
