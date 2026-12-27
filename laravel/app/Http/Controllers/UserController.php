@@ -151,19 +151,20 @@ class UserController extends Controller
 
             if ($user->status !== 'active') {
                 return response()->json([
-                    'error' => 'Cannot send a temporary password to a deactivated account.',
+                    'message' => 'Cannot send a temporary password to a deactivated account.',
                 ], 422);
             }
 
-            if ($user->must_change_password !== false){
-                return response()->json(['error' => 'The selected user already updated their password'
+            if (! $user->must_change_password) {
+                return response()->json([
+                    'message' => 'The selected user has already updated their password.',
                 ], 422);
             }
 
-            $authUser = auth()->id();
-
-            if($user == $authUser && $user->must_change_password !== false ){
-                return response()->json(['error' => 'Not needed']);
+            if ($user->id === auth()->id()) {
+                return response()->json([
+                    'message' => 'You cannot resend a temporary password to your own account.',
+                ], 422);
             }
 
             $tempPassword = Str::password(10);
