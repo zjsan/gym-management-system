@@ -141,6 +141,88 @@ class UserController extends Controller
     }
 
     /**
+     * Regenerate a temporary password, require password change on next sign-in,
+     * and retry sending the temporary password email (returning a one-time fallback
+     * password only if email delivery fails).
+     */
+    public function resendTemporaryPassword(User $user): JsonResponse
+    {
+        try {
+
+            if ($user->status !== 'active') {
+                return response()->json([
+                    'error' => 'Cannot send a temporary password to a deactivated account.',
+                ], 422);
+            }
+
+            if ($user->must_change_password !== false){
+                return response()->json(['error' => 'The selected user already updated their password'
+                ], 422);
+            }
+
+            $authUser = auth()->id();
+
+            if($user == $authUser && $user->must_change_password !== false ){
+                return response()->json(['error' => 'Not needed']);
+            }
+
+            $tempPassword = Str::password(10);
+
+            DB::transaction(function () use ($user, $tempPassword): void {
+                $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+                $lockedUser->update([
+                    'password'             => Hash::make($tempPassword),
+                    'must_change_password' => true,
+                ]);
+            });
+
+            $emailSent = true;
+
+            try {
+                Mail::to($user->email)->send(new TemporaryPasswordMail($user, $tempPassword));
+            } catch (Throwable $mailException) {
+                $emailSent = false;
+
+                Log::warning('Temporary password regenerated, but email delivery failed', [
+                    'admin_id'    => auth()->id(),
+                    'target_user' => $user->id,
+                    'email'       => $user->email,
+                    'exception'   => $mailException,
+                ]);
+            }
+
+            Log::info('Temporary password regenerated for user', [
+                'admin_id'    => auth()->id(),
+                'target_user' => $user->id,
+                'email_sent'  => $emailSent,
+            ]);
+
+            $user->refresh()->load('role');
+
+            return response()->json([
+                'message'             => $emailSent
+                    ? 'Temporary password emailed successfully.'
+                    : 'Temporary password generated, but email delivery failed. Share it securely and require immediate change.',
+                'email_sent'          => $emailSent,
+                // Only expose a one-time fallback password when email fails so admins can hand it off out-of-band
+                'temporary_password'  => $emailSent ? null : $tempPassword,
+                'user'                => new UserResource($user),
+            ], 200);
+        } catch (Throwable $e) {
+            Log::error('Failed resending temporary password', [
+                'admin_id'    => auth()->id(),
+                'target_user' => $user->id,
+                'exception'   => $e,
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to resend temporary password.',
+            ], 500);
+        }
+    }
+
+    /**
      * Update an existing user with self-demotion and last-man-standing guardrails.
      */
     public function update(StoreUserRequest $request, User $user): JsonResponse
