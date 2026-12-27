@@ -683,6 +683,7 @@ const getUserInitials = (user) => {
 
 const handleResetFilters = async () => {
     debouncedSearch.cancel();
+    clearFallbackPassword();
     activeFilter.value = "all";
     searchQuery.value = "";
     await loadUsers(1, "");
@@ -728,25 +729,28 @@ const handleFormSubmit = async (payload) => {
         isEditing.value = false;
         currentUserId.value = null;
 
-    if (!wasEditing) {
-        createdUserName.value =
-            `${payload.first_name} ${payload.last_name}`.trim();
-        showSuccessModal.value = true;
-    }
+        if (!wasEditing) {
+            createdUserName.value =
+                `${payload.first_name} ${payload.last_name}`.trim();
+            showSuccessModal.value = true;
+        }
 
-    await loadUsers(currentPage.value);
+        await loadUsers(currentPage.value);
 
-    if (!wasEditing && result.emailSent === false) {
-        errorMessage.value =
-            result.message ||
-            "User created, but the temporary password email could not be sent.";
-        successMessage.value = "";
-    } else {
-        successMessage.value =
-            result.message ||
-            (wasEditing
-                ? "User account updated successfully."
-                : "User account created successfully.");
+        if (!wasEditing && result.emailSent === false) {
+            errorMessage.value =
+                result.message ||
+                "User created, but the temporary password email could not be sent.";
+            successMessage.value = "";
+        } else {
+            successMessage.value =
+                result.message ||
+                (wasEditing
+                    ? "User account updated successfully."
+                    : "User account created successfully.");
+        }
+
+        return;
     }
 
     errorMessage.value =
@@ -786,6 +790,11 @@ const handleResendTemporaryPassword = async (user) => {
     }
 };
 
+const clearFallbackPassword = () => {
+    fallbackTempPassword.value = "";
+    fallbackTargetEmail.value = "";
+};
+
 const openStatusDialog = (user) => {
     if (!user || user.id === loggedInUserId.value) return;
     pendingToggleUser.value = user;
@@ -810,6 +819,7 @@ const confirmToggleStatus = async () => {
     if (!targetUser) return;
 
     errorMessage.value = "";
+    clearFallbackPassword();
     successMessage.value = "";
     togglingUserId.value = targetUser.id;
 
