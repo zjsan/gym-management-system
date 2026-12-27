@@ -575,6 +575,9 @@ const errorMessage = ref("");
 const pendingToggleUser = ref(null);
 const isStatusDialogOpen = ref(false);
 const togglingUserId = ref(null);
+const resendingUserId = ref(null);
+const fallbackTempPassword = ref("");
+const fallbackTargetEmail = ref("");
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
@@ -718,6 +721,39 @@ const handleFormSubmit = async (payload) => {
 
     errorMessage.value =
         result?.message || userStore.errors || "Failed user operation.";
+};
+
+const handleResendTemporaryPassword = async (user) => {
+    if (!user || user.status !== "active") return;
+
+    errorMessage.value = "";
+    successMessage.value = "";
+    fallbackTempPassword.value = "";
+    fallbackTargetEmail.value = "";
+    resendingUserId.value = user.id;
+
+    try {
+        const result = await userStore.resendTemporaryPassword(user.id);
+
+        if (!result?.success) {
+            errorMessage.value =
+                result?.message || "Unable to resend temporary password.";
+            return;
+        }
+
+        if (result.emailSent) {
+            successMessage.value =
+                result.message || `Temporary password sent to ${user.email}.`;
+        } else {
+            fallbackTempPassword.value = result.temporaryPassword || "";
+            fallbackTargetEmail.value = user.email;
+            errorMessage.value =
+                result.message ||
+                "Email delivery failed. Use the one-time fallback password below.";
+        }
+    } finally {
+        resendingUserId.value = null;
+    }
 };
 
 const openStatusDialog = (user) => {
