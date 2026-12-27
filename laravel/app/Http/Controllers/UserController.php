@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 class UserController extends Controller
@@ -148,19 +149,6 @@ class UserController extends Controller
     public function resendTemporaryPassword(User $user): JsonResponse
     {
         try {
-
-            if ($user->status !== 'active') {
-                return response()->json([
-                    'message' => 'Cannot send a temporary password to a deactivated account.',
-                ], 422);
-            }
-
-            if (! $user->must_change_password) {
-                return response()->json([
-                    'message' => 'The selected user has already updated their password.',
-                ], 422);
-            }
-
             if ($user->id === auth()->id()) {
                 return response()->json([
                     'message' => 'You cannot resend a temporary password to your own account.',
@@ -171,6 +159,14 @@ class UserController extends Controller
 
             DB::transaction(function () use ($user, $tempPassword): void {
                 $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+                if ($lockedUser->status !== 'active') {
+                    throw new HttpException(422, 'Cannot send a temporary password to a deactivated account.');
+                }
+
+                if (! $lockedUser->must_change_password) {
+                    throw new HttpException(422, 'The selected user has already updated their password.');
+                }
 
                 $lockedUser->update([
                     'password'             => Hash::make($tempPassword),
@@ -202,14 +198,18 @@ class UserController extends Controller
             $user->refresh()->load('role');
 
             return response()->json([
-                'message'             => $emailSent
+                'message'            => $emailSent
                     ? 'Temporary password emailed successfully.'
                     : 'Temporary password generated, but email delivery failed. Share it securely and require immediate change.',
-                'email_sent'          => $emailSent,
+                'email_sent'         => $emailSent,
                 // Only expose a one-time fallback password when email fails so admins can hand it off out-of-band
-                'temporary_password'  => $emailSent ? null : $tempPassword,
-                'user'                => new UserResource($user),
+                'temporary_password' => $emailSent ? null : $tempPassword,
+                'user'               => new UserResource($user),
             ], 200);
+        } catch (HttpException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], $e->getStatusCode());
         } catch (Throwable $e) {
             Log::error('Failed resending temporary password', [
                 'admin_id'    => auth()->id(),
