@@ -187,6 +187,39 @@ export const useUserStore = defineStore("userStore", {
             }
         },
 
+
+        async resendTemporaryPassword(userId) {
+            this.mutating = true;
+            this.errors = null;
+
+            try {
+                const response = await axios.post(
+                    `/api/users/${userId}/resend-temporary-password`,
+                );
+
+                return {
+                    success: true,
+                    message: response.data?.message || "Temporary password processed.",
+                    emailSent: Boolean(response.data?.email_sent),
+                    temporaryPassword: response.data?.temporary_password || null,
+                    user: response.data?.user || null,
+                };
+            } catch (err) {
+                const extracted = this.extractErrorMessage(
+                    err,
+                    "Unable to resend temporary password.",
+                );
+                this.errors = extracted;
+
+                return {
+                    success: false,
+                    message: extracted,
+                };
+            } finally {
+                this.mutating = false;
+            }
+        }
+
         /**
          * Updates an existing user's profile or role and merges the result into `this.users`.
          */
