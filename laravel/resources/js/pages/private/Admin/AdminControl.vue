@@ -698,6 +698,10 @@ const handleFormSubmit = async (payload) => {
             createdUserName.value =
                 `${payload.first_name} ${payload.last_name}`.trim();
             showSuccessModal.value = true;
+
+            if (result.emailSent === false) {
+                errorMessage.value = result.message;
+            }
         }
 
         await loadUsers(currentPage.value);
