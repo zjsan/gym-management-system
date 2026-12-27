@@ -635,6 +635,7 @@ const togglingUserId = ref(null);
 const resendingUserId = ref(null);
 const fallbackTempPassword = ref("");
 const fallbackTargetEmail = ref("");
+const copiedFallback = ref(false);
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
@@ -816,9 +817,27 @@ const handleResendTemporaryPassword = async (user) => {
     }
 };
 
+const copyFallbackPassword = async () => {
+    if (!fallbackTempPassword.value) return;
+
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(fallbackTempPassword.value);
+            copiedFallback.value = true;
+            return;
+        }
+    } catch {
+        // Fall through to error message
+    }
+
+    errorMessage.value =
+        "Could not copy automatically. Copy the temporary password manually.";
+};
+
 const clearFallbackPassword = () => {
     fallbackTempPassword.value = "";
     fallbackTargetEmail.value = "";
+    copiedFallback.value = false;
 };
 
 const openStatusDialog = (user) => {
