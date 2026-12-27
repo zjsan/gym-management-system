@@ -701,6 +701,8 @@ const handleFormSubmit = async (payload) => {
 
             if (result.emailSent === false) {
                 errorMessage.value = result.message;
+            } else {
+                successMessage.value = result.message;
             }
         }
 
