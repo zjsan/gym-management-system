@@ -728,26 +728,25 @@ const handleFormSubmit = async (payload) => {
         isEditing.value = false;
         currentUserId.value = null;
 
-        if (!wasEditing) {
-            createdUserName.value =
-                `${payload.first_name} ${payload.last_name}`.trim();
-            showSuccessModal.value = true;
+    if (!wasEditing) {
+        createdUserName.value =
+            `${payload.first_name} ${payload.last_name}`.trim();
+        showSuccessModal.value = true;
+    }
 
-            if (result.emailSent === false) {
-                errorMessage.value = result.message;
-            } else {
-                successMessage.value = result.message;
-            }
-        }
+    await loadUsers(currentPage.value);
 
-        await loadUsers(currentPage.value);
-
+    if (!wasEditing && result.emailSent === false) {
+        errorMessage.value =
+            result.message ||
+            "User created, but the temporary password email could not be sent.";
+        successMessage.value = "";
+    } else {
         successMessage.value =
             result.message ||
             (wasEditing
                 ? "User account updated successfully."
                 : "User account created successfully.");
-        return;
     }
 
     errorMessage.value =
