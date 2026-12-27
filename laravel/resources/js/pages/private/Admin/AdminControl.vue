@@ -501,6 +501,37 @@
                 </div>
             </DialogContent>
         </Dialog>
+
+        <!-- One-time fallback password box when email delivery fails -->
+        <div
+            v-if="fallbackTempPassword"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+        >
+            <div class="space-y-0.5">
+                <p class="font-bold">
+                    One-Time Temporary Password for {{ fallbackTargetEmail }}
+                </p>
+                <p class="font-medium text-amber-900">
+                    Email failed. Share securely; password change is required on
+                    first login:
+                    <code
+                        class="px-1.5 py-0.5 rounded bg-white border border-amber-200 font-mono font-semibold text-[#0F1115]"
+                    >
+                        {{ fallbackTempPassword }}
+                    </code>
+                </p>
+            </div>
+
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-8 px-3 text-xs font-semibold bg-white border-amber-300 text-amber-950 hover:bg-amber-100 shrink-0 cursor-pointer"
+                @click="navigator.clipboard?.writeText(fallbackTempPassword)"
+            >
+                Copy Password
+            </Button>
+        </div>
     </div>
 </template>
 
