@@ -38,15 +38,27 @@
                 </p>
             </div>
 
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="h-8 px-3 text-xs font-semibold bg-white border-amber-300 text-amber-950 hover:bg-amber-100 shrink-0 cursor-pointer"
-                @click="navigator.clipboard?.writeText(fallbackTempPassword)"
-            >
-                Copy Password
-            </Button>
+            <div class="flex items-center gap-2 shrink-0">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="h-8 px-3 text-xs font-semibold bg-white border-amber-300 text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    @click="copyFallbackPassword"
+                >
+                    {{ copiedFallback ? "Copied" : "Copy Password" }}
+                </Button>
+
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="h-8 px-2 text-xs text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    @click="clearFallbackPassword"
+                >
+                    Dismiss
+                </Button>
+            </div>
         </div>
 
         <!-- Single Self-Contained User Directory Card -->
