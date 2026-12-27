@@ -365,6 +365,32 @@
                                                 }}
                                             </span>
                                         </button>
+
+                                        <button
+                                            v-if="
+                                                user.status === 'active' &&
+                                                user.must_change_password &&
+                                                user.id !== loggedInUserId
+                                            "
+                                            type="button"
+                                            :disabled="
+                                                userStore.mutating ||
+                                                resendingUserId === user.id
+                                            "
+                                            @click="
+                                                handleResendTemporaryPassword(
+                                                    user,
+                                                )
+                                            "
+                                            title="Resend temporary password"
+                                            class="inline-flex items-center justify-center h-full px-2.5 text-[11px] font-semibold text-zinc-700 hover:text-[#0F1115] hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                                        >
+                                            <span>{{
+                                                resendingUserId === user.id
+                                                    ? "Sending..."
+                                                    : "Resend Temp"
+                                            }}</span>
+                                        </button>
                                     </div>
                                 </div>
                             </TableCell>
