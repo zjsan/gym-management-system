@@ -93,15 +93,15 @@ class Member extends Model
      */
     public function adjust_membership(int $days = 1): void
     {
-        $currentEnd = $this->membership_end ?? now();
+        $currentEnd = $this->membership_end ? $this->membership_end->copy() : now();
         $this->membership_end = $currentEnd->addDays($days)->endOfDay();
-        
+
         // If manually reducing days for testing, roll back the lockout tracking
         // so that manual date testing doesn't break the 30-day "can_renew" calculations.
         if ($days < 0 && $this->last_renewal_at) {
-            $this->last_renewal_at = $this->last_renewal_at->addDays($days);
-        } elseif ($days < 0 && !$this->last_renewal_at && $this->created_at) {
-            $this->created_at = $this->created_at->addDays($days);
+            $this->last_renewal_at = $this->last_renewal_at->copy()->addDays($days);
+        } elseif ($days < 0 && ! $this->last_renewal_at && $this->created_at) {
+            $this->created_at = $this->created_at->copy()->addDays($days);
         }
 
         $this->save();
