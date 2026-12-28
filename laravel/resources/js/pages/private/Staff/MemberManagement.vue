@@ -674,6 +674,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, onUnmounted } from "vue";
 import { useMemberStore } from "@/stores/memberStore";
+import { useAuthStore } from "@/stores/auth";
 import debounce from "lodash.debounce";
 import { usePagination } from "@/composables/usePagination";
 import MemberFormModal from "../Components/MemberFormModal.vue";
@@ -727,6 +728,11 @@ const isEditing = ref(false);
 const currentMemberId = ref(null);
 const searchQuery = ref("");
 const isMemberModalOpen = ref(false);
+const authStore = useAuthStore();
+const isAdmin = computed(() => authStore.isAdmin);
+
+const adjustDaysError = ref("");
+const adjustingMemberId = ref(null);
 
 //  QR Badge Modal States
 const showQrModal = ref(false);
