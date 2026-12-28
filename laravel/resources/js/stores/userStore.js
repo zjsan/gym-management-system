@@ -25,7 +25,9 @@ function extractApiError(err, fallbackMessage) {
 
     // Standard Laravel 422 validation object: { errors: { email: ["..."] } }
     if (data?.errors && typeof data.errors === "object") {
-        const firstFieldErrors = Object.values(data.errors).flat().filter(Boolean);
+        const firstFieldErrors = Object.values(data.errors)
+            .flat()
+            .filter(Boolean);
         if (firstFieldErrors.length > 0) {
             return firstFieldErrors.join(" ");
         }
@@ -98,7 +100,11 @@ export const useUserStore = defineStore("userStore", {
 
                 // Bail out if this request was aborted before state updates ran
                 if (controller.signal.aborted) {
-                    return { success: false, aborted: true, message: "Request aborted." };
+                    return {
+                        success: false,
+                        aborted: true,
+                        message: "Request aborted.",
+                    };
                 }
 
                 const payload = res.data;
@@ -114,10 +120,13 @@ export const useUserStore = defineStore("userStore", {
 
                 // Commit fetched list, pagination metadata, and active filters to state
                 this.users = items;
-                this.currentPage = Number(paginationSource.current_page) || page;
-                this.itemsPerPage = Number(paginationSource.per_page) || perPage;
+                this.currentPage =
+                    Number(paginationSource.current_page) || page;
+                this.itemsPerPage =
+                    Number(paginationSource.per_page) || perPage;
                 this.lastPage = Number(paginationSource.last_page) || 1;
-                this.totalItems = Number(paginationSource.total) || items.length;
+                this.totalItems =
+                    Number(paginationSource.total) || items.length;
                 this.searchQuery = search;
                 this.roleFilter = role;
                 this.statusFilter = status;
@@ -135,7 +144,11 @@ export const useUserStore = defineStore("userStore", {
             } catch (err) {
                 // Intentional cancellations (e.g., fast typing) exit quietly without setting error state
                 if (isAbortError(err)) {
-                    return { success: false, aborted: true, message: "Request aborted." };
+                    return {
+                        success: false,
+                        aborted: true,
+                        message: "Request aborted.",
+                    };
                 }
 
                 const message = extractApiError(err, "Failed to load users.");
@@ -174,7 +187,9 @@ export const useUserStore = defineStore("userStore", {
 
                 return {
                     success: true,
-                    message: payload.message || "Staff account created successfully.",
+                    message:
+                        payload.message ||
+                        "Staff account created successfully.",
                     data: createdUser,
                 };
             } catch (err) {
@@ -187,7 +202,6 @@ export const useUserStore = defineStore("userStore", {
             }
         },
 
-
         async resendTemporaryPassword(userId) {
             this.mutating = true;
             this.errors = null;
@@ -199,9 +213,12 @@ export const useUserStore = defineStore("userStore", {
 
                 return {
                     success: true,
-                    message: response.data?.message || "Temporary password processed.",
+                    message:
+                        response.data?.message ||
+                        "Temporary password processed.",
                     emailSent: Boolean(response.data?.email_sent),
-                    temporaryPassword: response.data?.temporary_password || null,
+                    temporaryPassword:
+                        response.data?.temporary_password || null,
                     user: response.data?.user || null,
                 };
             } catch (err) {
@@ -218,7 +235,7 @@ export const useUserStore = defineStore("userStore", {
             } finally {
                 this.mutating = false;
             }
-        }
+        },
 
         /**
          * Updates an existing user's profile or role and merges the result into `this.users`.
@@ -281,7 +298,9 @@ export const useUserStore = defineStore("userStore", {
                     const nextStatus =
                         updatedUser?.status ??
                         payload.status ??
-                        (currentUser.status === "active" ? "deactivated" : "active");
+                        (currentUser.status === "active"
+                            ? "deactivated"
+                            : "active");
 
                     const nextUser = updatedUser
                         ? { ...currentUser, ...updatedUser, status: nextStatus }
@@ -296,7 +315,10 @@ export const useUserStore = defineStore("userStore", {
                     data: updatedUser,
                 };
             } catch (err) {
-                const message = extractApiError(err, "Failed to update user status.");
+                const message = extractApiError(
+                    err,
+                    "Failed to update user status.",
+                );
                 this.errors = message;
                 return { success: false, message };
             } finally {
