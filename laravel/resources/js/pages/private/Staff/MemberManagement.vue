@@ -1049,6 +1049,20 @@ const formatDate = (dateString) => {
           });
 };
 
+const isMemberActiveForAdjustment = (member) => {
+    if (!member) return false;
+    if (member.is_active === false) return false;
+    if (isExpired(member.membership_end)) return false;
+    return true;
+};
+
+const getAdjustmentLockReason = (member) => {
+    if (!isMemberActiveForAdjustment(member)) {
+        return "Adjustment is locked. Days cannot be adjusted until the membership is renewed.";
+    }
+    return "";
+};
+
 //  Open Modal & Fetch QR Code
 const openQrModal = async (member) => {
     selectedQrMember.value = member;
