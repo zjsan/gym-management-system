@@ -1027,9 +1027,35 @@ const handleRenew = async (id) => {
     }
 };
 
-const handleDayAdjustment = async (id, days) => {
-    const res = await memberStore.adjustMemberDays(id, days);
-    if (!res.success) alert(res.message);
+const handleDayAdjustment = async (id, days, member = null) => {
+    adjustDaysError.value = "";
+    successMessage.value = "";
+
+    if (!isAdmin.value) {
+        adjustDaysError.value =
+            "Unauthorized. Admin access is required to adjust membership days.";
+        return;
+    }
+
+    if (member && !isMemberActiveForAdjustment(member)) {
+        adjustDaysError.value = getAdjustmentLockReason(member);
+        return;
+    }
+
+    adjustingMemberId.value = id;
+    try {
+        const res = await memberStore.adjustMemberDays(id, days);
+        if (!res.success) {
+            // Surfaces 403 / 422 / validation errors cleanly in UI state
+            adjustDaysError.value =
+                res.message || "Unable to adjust membership days.";
+            return;
+        }
+        successMessage.value =
+            res.message || `Membership period adjusted by ${days} day(s).`;
+    } finally {
+        adjustingMemberId.value = null;
+    }
 };
 
 const isExpired = (endDateString) => {
