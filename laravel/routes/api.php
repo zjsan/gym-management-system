@@ -77,6 +77,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // fetch audit history for gym rate settings
         Route::get('/gym-settings/history', [GymSettingsController::class, 'auditHistory']);
+
+        // Membership day adjustments (Admin only)
+        Route::put('/members/{member}/adjust-days', [MemberController::class, 'adjustDays']);
         
     });
 
@@ -92,8 +95,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         //custom route for toggling member status
         Route::put('members/{member}/toggle-status', [MemberController::class, 'toggleStatus']);
         Route::put('/members/{member}/renew', [MemberController::class, 'renewMembership']);
-        Route::put('/members/{member}/adjust-days', [MemberController::class, 'adjustDays']);
-
+       
         // QR Routes
         Route::get('/members/{member}/qr-code', [MemberController::class, 'getQrCode'])->name('api.members.getQrCode');
         Route::post('/members/{member}/regenerate-qr', [MemberController::class, 'regenerateQrToken'])->name('api.members.regenerateQrToken');
