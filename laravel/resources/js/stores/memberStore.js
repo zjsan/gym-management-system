@@ -10,10 +10,11 @@ export const useMemberStore = defineStore("memberStore", {
         itemsPerPage: 10,
         lastPage: 1, // For disabling next button when on the last page
         totalItems: 0,
-        statusFilter: '', // 'active', 'expiring_soon', 'expired'
+        statusFilter: "", // 'active', 'expiring_soon', 'expired'
         currentAbortController: null, // To manage request cancellation
         qrLoading: false,
         qrData: null,
+        adjustingDays: false,
     }),
 
     actions: {
@@ -27,10 +28,12 @@ export const useMemberStore = defineStore("memberStore", {
         // Centralized error handler to map backend anomalies cleanly
         handleError(err, fallbackMessage) {
             console.error(`Store Error [${fallbackMessage}]:`, err);
+            const serverMessage =
+                err.response?.data?.error || err.response?.data?.message;
             this.errors = err.response?.data?.errors || {
-                message: err.response?.data?.message || fallbackMessage,
+                message: serverMessage || fallbackMessage,
             };
-            return err.response?.data?.message || fallbackMessage;
+            return serverMessage || fallbackMessage;
         },
 
         /* 
@@ -52,7 +55,11 @@ export const useMemberStore = defineStore("memberStore", {
 
             try {
                 const res = await api.get("/members", {
-                    params: { page, per_page: perPage, search, status: this.statusFilter // Send status filter to Laravel backen 
+                    params: {
+                        page,
+                        per_page: perPage,
+                        search,
+                        status: this.statusFilter, // Send status filter to Laravel backen
                     },
                     signal: controller.signal,
                 });
@@ -105,7 +112,6 @@ export const useMemberStore = defineStore("memberStore", {
                     this.loading = false;
                 }
             }
-
         },
 
         setStatusFilter(status) {
@@ -275,7 +281,7 @@ export const useMemberStore = defineStore("memberStore", {
         },
 
         resetFilters() {
-            this.statusFilter = '';
+            this.statusFilter = "";
             this.fetchMembers(1);
         },
     },
