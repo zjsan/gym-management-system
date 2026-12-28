@@ -701,6 +701,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
     Search,
     X,
@@ -717,6 +718,8 @@ import {
     ChevronRight,
     Eye,
     RefreshCw,
+    Lock,
+    ShieldAlert,
 } from "lucide-vue-next";
 
 //navigation
