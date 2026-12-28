@@ -27,8 +27,9 @@ class AppServiceProvider extends ServiceProvider
             return $user->role?->slug === 'admin';
         });
 
+        // Allow both Admin and Staff on shared member & front-desk routes
         Gate::define('access-front-desk', function (User $user) {
-            return $user->role?->slug === 'staff';
+            return in_array(strtolower(trim($user->role?->slug ?? '')), ['admin', 'staff']);
         });
 
         Gate::define('get-active-fee-rates', function (User $user){
