@@ -171,7 +171,7 @@ export const useMemberStore = defineStore("memberStore", {
         },
 
         async adjustMemberDays(id, daysCount) {
-            this.loading = true;
+            this.adjustingDays = true;
             this.errors = null;
             try {
                 const res = await api.put(`/members/${id}/adjust-days`, {
@@ -180,15 +180,23 @@ export const useMemberStore = defineStore("memberStore", {
                 const updatedMember = this.unpackResource(res);
 
                 this.updateLocalState(id, updatedMember);
-                return { success: true };
+                return {
+                    success: true,
+                    message: res.data?.message || "Membership days adjusted.",
+                    member: updatedMember,
+                };
             } catch (err) {
                 const message = this.handleError(
                     err,
                     "Failed to adjust membership dates.",
                 );
-                return { success: false, message };
+                return {
+                    success: false,
+                    message,
+                    status: err.response?.status ?? null,
+                };
             } finally {
-                this.loading = false;
+                this.adjustingDays = false;
             }
         },
 
