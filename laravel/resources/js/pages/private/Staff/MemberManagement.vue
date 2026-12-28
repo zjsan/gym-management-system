@@ -499,65 +499,122 @@
                                                 </span>
                                             </DropdownMenuLabel>
 
-                                            <DropdownMenuItem
-                                                :disabled="
-                                                    !member.is_active ||
-                                                    memberStore.loading
-                                                "
-                                                @click="
-                                                    handleDayAdjustment(
-                                                        member.id,
-                                                        1,
-                                                    )
-                                                "
-                                                :class="[
-                                                    'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
-                                                    !member.is_active
-                                                        ? 'text-zinc-400 opacity-50 cursor-not-allowed'
-                                                        : 'text-[#0F1115] cursor-pointer',
-                                                ]"
-                                            >
-                                                <CalendarPlus
-                                                    :class="[
-                                                        'w-3.5 h-3.5 shrink-0',
-                                                        !member.is_active
-                                                            ? 'text-zinc-400'
-                                                            : 'text-emerald-600',
-                                                    ]"
+                                            <template v-if="isAdmin">
+                                                <DropdownMenuSeparator
+                                                    class="bg-zinc-100 my-1"
                                                 />
-                                                <span>Add 1 Day (+1d)</span>
-                                            </DropdownMenuItem>
 
-                                            <DropdownMenuItem
-                                                :disabled="
-                                                    !member.is_active ||
-                                                    memberStore.loading
-                                                "
-                                                @click="
-                                                    handleDayAdjustment(
-                                                        member.id,
-                                                        -1,
-                                                    )
-                                                "
-                                                :class="[
-                                                    'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
-                                                    !member.is_active
-                                                        ? 'text-zinc-400 opacity-50 cursor-not-allowed'
-                                                        : 'text-[#F8313B] focus:text-[#F8313B] cursor-pointer',
-                                                ]"
-                                            >
-                                                <CalendarMinus
-                                                    :class="[
-                                                        'w-3.5 h-3.5 shrink-0',
-                                                        !member.is_active
-                                                            ? 'text-zinc-400'
-                                                            : '',
-                                                    ]"
-                                                />
-                                                <span
-                                                    >Subtract 1 Day (-1d)</span
+                                                <DropdownMenuLabel
+                                                    class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center justify-between"
                                                 >
-                                            </DropdownMenuItem>
+                                                    <span
+                                                        >Validity
+                                                        Adjustments</span
+                                                    >
+                                                    <span
+                                                        v-if="
+                                                            !canAdjustMemberDays(
+                                                                member,
+                                                            )
+                                                        "
+                                                        class="inline-flex items-center gap-1 text-[9px] font-semibold normal-case tracking-normal text-[#F8313B]"
+                                                    >
+                                                        <Lock
+                                                            class="w-2.5 h-2.5"
+                                                        />
+                                                        <span>Locked</span>
+                                                    </span>
+                                                </DropdownMenuLabel>
+
+                                                <p
+                                                    v-if="
+                                                        !canAdjustMemberDays(
+                                                            member,
+                                                        )
+                                                    "
+                                                    class="px-2.5 pb-1.5 text-[10px] leading-tight text-zinc-500"
+                                                >
+                                                    Locked until membership is
+                                                    active and renewed.
+                                                </p>
+
+                                                <DropdownMenuItem
+                                                    :disabled="
+                                                        !canAdjustMemberDays(
+                                                            member,
+                                                        ) ||
+                                                        adjustingMemberId ===
+                                                            member.id
+                                                    "
+                                                    @click="
+                                                        handleDayAdjustment(
+                                                            member.id,
+                                                            1,
+                                                            member,
+                                                        )
+                                                    "
+                                                    :class="[
+                                                        'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
+                                                        !canAdjustMemberDays(
+                                                            member,
+                                                        )
+                                                            ? 'text-zinc-400 opacity-50 cursor-not-allowed'
+                                                            : 'text-[#0F1115] cursor-pointer',
+                                                    ]"
+                                                >
+                                                    <CalendarPlus
+                                                        :class="[
+                                                            'w-3.5 h-3.5 shrink-0',
+                                                            !canAdjustMemberDays(
+                                                                member,
+                                                            )
+                                                                ? 'text-zinc-400'
+                                                                : 'text-emerald-600',
+                                                        ]"
+                                                    />
+                                                    <span>Add 1 Day (+1d)</span>
+                                                </DropdownMenuItem>
+
+                                                <DropdownMenuItem
+                                                    :disabled="
+                                                        !canAdjustMemberDays(
+                                                            member,
+                                                        ) ||
+                                                        adjustingMemberId ===
+                                                            member.id
+                                                    "
+                                                    @click="
+                                                        handleDayAdjustment(
+                                                            member.id,
+                                                            -1,
+                                                            member,
+                                                        )
+                                                    "
+                                                    :class="[
+                                                        'text-xs font-medium rounded-lg px-2.5 py-2 gap-2',
+                                                        !canAdjustMemberDays(
+                                                            member,
+                                                        )
+                                                            ? 'text-zinc-400 opacity-50 cursor-not-allowed'
+                                                            : 'text-[#F8313B] focus:text-[#F8313B] cursor-pointer',
+                                                    ]"
+                                                >
+                                                    <CalendarMinus
+                                                        :class="[
+                                                            'w-3.5 h-3.5 shrink-0',
+                                                            !canAdjustMemberDays(
+                                                                member,
+                                                            )
+                                                                ? 'text-zinc-400'
+                                                                : '',
+                                                        ]"
+                                                    />
+                                                    <span
+                                                        >Subtract 1 Day
+                                                        (-1d)</span
+                                                    >
+                                                </DropdownMenuItem>
+                                            </template>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>
