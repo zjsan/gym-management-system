@@ -1,5 +1,49 @@
 <template>
     <div class="space-y-5">
+        <!-- Error & Status Alerts (403 / 422 / Success) -->
+        <div v-if="adjustDaysError || successMessage" class="mb-3 space-y-2">
+            <Alert
+                v-if="adjustDaysError"
+                variant="destructive"
+                class="bg-white border-[#F8313B]/40 text-[#0F1115]"
+            >
+                <ShieldAlert class="w-4 h-4 text-[#F8313B]" />
+                <AlertTitle class="text-xs font-bold text-[#F8313B]">
+                    Adjustment Notice
+                </AlertTitle>
+                <AlertDescription
+                    class="text-xs text-zinc-700 flex items-center justify-between gap-3"
+                >
+                    <span>{{ adjustDaysError }}</span>
+                    <button
+                        type="button"
+                        @click="adjustDaysError = ''"
+                        class="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+                    >
+                        Dismiss
+                    </button>
+                </AlertDescription>
+            </Alert>
+
+            <Alert
+                v-if="successMessage"
+                class="bg-emerald-50/70 border-emerald-200 text-[#0F1115]"
+            >
+                <AlertDescription
+                    class="text-xs font-medium text-emerald-900 flex items-center justify-between gap-3"
+                >
+                    <span>{{ successMessage }}</span>
+                    <button
+                        type="button"
+                        @click="successMessage = ''"
+                        class="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+                    >
+                        Dismiss
+                    </button>
+                </AlertDescription>
+            </Alert>
+        </div>
+
         <!-- Single Self-Contained Member Directory Card -->
         <Card
             class="bg-white border-zinc-200/80 shadow-2xs rounded-xl overflow-hidden"
