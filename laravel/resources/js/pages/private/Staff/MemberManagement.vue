@@ -1092,6 +1092,11 @@ const getAdjustmentLockReason = (member) => {
     return "";
 };
 
+const canAdjustMemberDays = (member) => {
+    if (!isAdmin.value || !member) return false;
+    return Boolean(member.is_active) && !isExpired(member.membership_end);
+};
+
 //  Open Modal & Fetch QR Code
 const openQrModal = async (member) => {
     selectedQrMember.value = member;
