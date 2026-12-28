@@ -73,7 +73,7 @@ const routes = [
                 path: "member-management",
                 name: "MemberManagement",
                 component: MemberManagement,
-                meta: { role: "staff" },
+                meta: { roles: ["admin", "staff"] },
             },
             {
                 path: "attendance",
@@ -158,7 +158,20 @@ router.beforeEach((to, from) => {
         }
     }
 
-    //  Specific Role verification staff-only views
+    // Multi-role route verification
+    if (Array.isArray(to.meta.roles) && to.meta.roles.length > 0) {
+        const userRole = authStore.user?.role?.slug;
+
+        if (authStore.isAuthenticated && !userRole) {
+            return true;
+        }
+
+        if (!to.meta.roles.includes(userRole)) {
+            return { name: "Dashboard", replace: true };
+        }
+    }
+
+    // Specific single-role verification
     if (to.meta.role) {
         const userRole = authStore.user?.role?.slug;
 
@@ -170,7 +183,6 @@ router.beforeEach((to, from) => {
             return { name: "Dashboard", replace: true };
         }
     }
-
     return true;
 });
 
