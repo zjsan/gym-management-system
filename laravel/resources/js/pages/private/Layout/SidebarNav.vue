@@ -276,7 +276,7 @@ const menuItems = computed(() => [
         name: "Members",
         routeName: "MemberManagement",
         icon: Users,
-        visible: () => authStore.isStaff,
+        visible: () => authStore.isAdmin || authStore.isStaff,
     },
     {
         name: "Attendance",
