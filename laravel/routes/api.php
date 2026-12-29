@@ -72,6 +72,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         //custom route for toggling user status (active/deactivated)
         Route::put('users/{user}/toggle-status', [UserController::class, 'toggleStatus']);
 
+        //route for resending the email for temporary password
+        Route::post('/users/{user}/resend-temporary-password', [UserController::class, 'resendTemporaryPassword']);
+
         // Fee Management (Admin Only)
         Route::put('/gym-settings', [GymSettingsController::class, 'update']);
 
