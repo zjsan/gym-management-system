@@ -839,6 +839,7 @@ const isEmailingQr = ref(false);
 //status filtering function
 const onFilterChange = () => {
     memberStore.setStatusFilter(memberStore.statusFilter);
+    searchQuery.value = "";
 };
 
 const handleResetFilters = () => {
