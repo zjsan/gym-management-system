@@ -351,6 +351,7 @@
                             </TableCell>
 
                             <!-- 4. Actions Cell -->
+                            <!-- 4. Actions Cell -->
                             <TableCell
                                 class="py-3.5 px-4 sm:px-5 text-right align-middle whitespace-nowrap"
                             >
@@ -360,6 +361,7 @@
                                     <div
                                         class="inline-flex items-center h-7 rounded-md border border-zinc-200/90 bg-white divide-x divide-zinc-200/80 shadow-2xs shrink-0"
                                     >
+                                        <!-- Edit -->
                                         <button
                                             type="button"
                                             @click="openEditModal(user)"
@@ -372,11 +374,44 @@
                                             <span>Edit</span>
                                         </button>
 
+                                        <!-- Resend Temporary Password (only when active + password change still required + not self) -->
+                                        <button
+                                            v-if="
+                                                user.status === 'active' &&
+                                                user.must_change_password &&
+                                                user.id !== loggedInUserId
+                                            "
+                                            type="button"
+                                            :disabled="
+                                                userStore.mutating ||
+                                                resendingUserId === user.id ||
+                                                togglingUserId === user.id
+                                            "
+                                            @click="
+                                                handleResendTemporaryPassword(
+                                                    user,
+                                                )
+                                            "
+                                            title="Resend temporary password email"
+                                            class="inline-flex items-center justify-center gap-1.5 h-full px-2.5 text-[11px] font-semibold text-amber-800 hover:text-amber-950 hover:bg-amber-50/80 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                                        >
+                                            <Send
+                                                class="w-3 h-3 text-amber-600 shrink-0"
+                                            />
+                                            <span>{{
+                                                resendingUserId === user.id
+                                                    ? "Sending..."
+                                                    : "Resend Temp"
+                                            }}</span>
+                                        </button>
+
+                                        <!-- Activate / Deactivate (always rightmost) -->
                                         <button
                                             type="button"
                                             :disabled="
                                                 userStore.mutating ||
                                                 togglingUserId === user.id ||
+                                                resendingUserId === user.id ||
                                                 user.id === loggedInUserId
                                             "
                                             @click="openStatusDialog(user)"
@@ -388,12 +423,20 @@
                                                       : 'Activate user'
                                             "
                                             :class="[
-                                                'inline-flex items-center justify-center h-full px-2.5 text-[11px] font-semibold rounded-r-md transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
+                                                'inline-flex items-center justify-center gap-1.5 h-full px-2.5 text-[11px] font-semibold rounded-r-md transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
                                                 user.status === 'active'
                                                     ? 'text-[#F8313B] hover:bg-[#F8313B]/[0.06]'
                                                     : 'text-emerald-700 hover:bg-emerald-50',
                                             ]"
                                         >
+                                            <UserX
+                                                v-if="user.status === 'active'"
+                                                class="w-3 h-3 shrink-0"
+                                            />
+                                            <UserCheck
+                                                v-else
+                                                class="w-3 h-3 shrink-0"
+                                            />
                                             <span
                                                 v-if="
                                                     togglingUserId === user.id
@@ -407,32 +450,6 @@
                                                         : "Activate"
                                                 }}
                                             </span>
-                                        </button>
-
-                                        <button
-                                            v-if="
-                                                user.status === 'active' &&
-                                                user.must_change_password &&
-                                                user.id !== loggedInUserId
-                                            "
-                                            type="button"
-                                            :disabled="
-                                                userStore.mutating ||
-                                                resendingUserId === user.id
-                                            "
-                                            @click="
-                                                handleResendTemporaryPassword(
-                                                    user,
-                                                )
-                                            "
-                                            title="Resend temporary password"
-                                            class="inline-flex items-center justify-center h-full px-2.5 text-[11px] font-semibold text-zinc-700 hover:text-[#0F1115] hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-                                        >
-                                            <span>{{
-                                                resendingUserId === user.id
-                                                    ? "Sending..."
-                                                    : "Resend Temp"
-                                            }}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -615,6 +632,9 @@ import {
     UserPlus,
     Users,
     Pencil,
+    Send,
+    UserX,
+    UserCheck,
     Check,
     X,
 } from "lucide-vue-next";
