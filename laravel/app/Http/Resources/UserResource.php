@@ -26,6 +26,7 @@ class UserResource extends JsonResource
                 'name' => $this->role->name,
                 'slug' => $this->role->slug,
             ] : null,
+            'must_change_password' => (bool) $this->must_change_password,
             'created_at' => $this->created_at->toDateTimeString(),
         ];
     }
