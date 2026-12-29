@@ -312,19 +312,19 @@ class MemberController extends Controller
 
     /**
      * Flexible Day Adjustment Endpoint
-     * Allows staff to increase or decrease days manually if business was shut down unexpectedly.
+     * Allows admins to increase or decrease membership days manually
+     * (for example, during unexpected business closures).
      */
-
     public function adjustDays(Request $request, Member $member): JsonResponse
     {
-        Gate::authorize('admin-only');
-
-        $validated = $request->validate([
-            'days' => ['required', 'integer', 'not_in:0'],
-        ]);
-
         try {
-            DB::transaction(function () use ($member, $validated) {
+            Gate::authorize('admin-only');
+
+            $validated = $request->validate([
+                'days' => ['required', 'integer', 'not_in:0', 'min:-365', 'max:365'],
+            ]);
+
+            DB::transaction(function () use ($member, $validated): void {
                 $lockedMember = Member::query()
                     ->whereKey($member->getKey())
                     ->lockForUpdate()
@@ -332,7 +332,9 @@ class MemberController extends Controller
 
                 if (! $lockedMember->is_active) {
                     throw ValidationException::withMessages([
-                        'membership' => ['Adjustment is locked. Days cannot be adjusted until the membership is renewed.'],
+                        'membership' => [
+                            'Adjustment is locked. Days cannot be adjusted until the membership is renewed.',
+                        ],
                     ]);
                 }
 
@@ -343,27 +345,29 @@ class MemberController extends Controller
 
             return response()->json([
                 'message' => "Membership period adjusted by {$validated['days']} day(s).",
-                'member' => new MemberResource($member),
+                'member'  => new MemberResource($member),
             ], 200);
-        } catch (ValidationException $e) {
-            return response()->json([
-                'error' => collect($e->errors())->flatten()->first()
-                    ?? 'Adjustment is locked. Days cannot be adjusted until the membership is renewed.',
-                'errors' => $e->errors(),
-            ], 422);
         } catch (AuthorizationException $e) {
             return response()->json([
                 'error' => 'Unauthorized. Admin access is required to adjust membership days.',
             ], 403);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'error'  => collect($e->errors())->flatten()->first()
+                    ?? 'Adjustment is locked. Days cannot be adjusted until the membership is renewed.',
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Throwable $e) {
-            Log::error("Day adjustment failed for member ID {$member->id}: " . $e->getMessage());
+            Log::error("Day adjustment failed for member ID {$member->id}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
 
             return response()->json([
                 'error' => 'Failed to adjust membership parameters.',
             ], 500);
         }
     }
-
+    
     /**
      * Display the specified resource.
      */
