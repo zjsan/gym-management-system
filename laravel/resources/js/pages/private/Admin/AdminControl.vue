@@ -648,6 +648,7 @@ const resendingUserId = ref(null);
 const fallbackTempPassword = ref("");
 const fallbackTargetEmail = ref("");
 const copiedFallback = ref(false);
+const createdUserEmailSent = ref(true);
 
 const loggedInUserId = computed(() => authStore.user?.id ?? null);
 
@@ -730,6 +731,7 @@ const handleResetFilters = async () => {
 
 const openCreateModal = () => {
     isEditing.value = false;
+    createdUserEmailSent.value = true;
     currentUserId.value = null;
     editingUserData.value = {
         first_name: "",
@@ -771,6 +773,7 @@ const handleFormSubmit = async (payload) => {
         if (!wasEditing) {
             createdUserName.value =
                 `${payload.first_name} ${payload.last_name}`.trim();
+            createdUserEmailSent.value = result.emailSent !== false;
             showSuccessModal.value = true;
         }
 
