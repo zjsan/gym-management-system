@@ -550,11 +550,22 @@
                             User account created
                         </DialogTitle>
                         <DialogDescription class="text-xs text-zinc-500">
-                            Temporary credentials were emailed to
-                            <span class="font-semibold text-[#0F1115]">{{
-                                createdUserName
-                            }}</span
-                            >.
+                            <template v-if="createdUserEmailSent">
+                                Temporary credentials were emailed to
+                                <span class="font-semibold text-[#0F1115]">{{
+                                    createdUserName
+                                }}</span>
+                                .
+                            </template>
+                            <template v-else>
+                                Account created for
+                                <span class="font-semibold text-[#0F1115]">{{
+                                    createdUserName
+                                }}</span>
+                                , but sending the temporary password email
+                                failed. Check the alert banner above or resend
+                                temporary credentials.
+                            </template>
                         </DialogDescription>
                     </div>
                 </div>

@@ -185,11 +185,19 @@ export const useUserStore = defineStore("userStore", {
                     this.totalItems += 1;
                 }
 
+                const emailSent =
+                    typeof payload.email_sent === "boolean"
+                        ? payload.email_sent
+                        : typeof payload.emailSent === "boolean"
+                        ? payload.emailSent
+                        : true;
+
                 return {
                     success: true,
                     message:
                         payload.message ||
                         "Staff account created successfully.",
+                    emailSent,
                     data: createdUser,
                 };
             } catch (err) {
