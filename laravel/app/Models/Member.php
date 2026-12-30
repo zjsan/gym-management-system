@@ -146,17 +146,14 @@ class Member extends Model
         });
 
         static::retrieved(function (Member $member) {
-            // If they are marked active in DB, but their date has passed...
-            if ($member->is_active && $member->expiration_date && Carbon::parse($member->expiration_date)->isPast()) {
-                // Silently update the database status without firing more events
-                $member->timestamps = false; // Prevent updating 'updated_at' unnecessarily
+            if (($member->attributes['is_active'] ?? false) && $member->isExpired()) {
+                $member->timestamps = false;
                 $member->updateQuietly(['is_active' => false]);
             }
         });
 
         static::saving(function (Member $member) {
-            // Force status to inactive if they are expired, no matter what the input try to set
-            if ($member->expiration_date && Carbon::parse($member->expiration_date)->isPast()) {
+            if ($member->isExpired()) {
                 $member->is_active = false;
             }
         });
