@@ -297,12 +297,19 @@ class MemberController extends Controller
                 ];
             });
 
+            //flags for tracking the email sending
+            $receiptSent = true;
+            $receiptWarning = null;
+
             if ($result['member']->email) {
                 try {
                     Mail::to($result['member']->email)->send(
                         new PaymentReceiptMail($result['payment'], $result['member'])
                     );
                 } catch (Throwable $mailEx) {
+                    $receiptSent = false;
+                    $receiptWarning = 'Membership renewed, but sending the receipt email failed.';
+
                     Log::warning("Renewal receipt email failed for member ID {$member->id}: " . $mailEx->getMessage(), [
                         'exception' => $mailEx,
                     ]);
@@ -310,10 +317,13 @@ class MemberController extends Controller
             }
 
             return response()->json([
-                'message' => 'Membership renewed successfully.',
-                'data'    => new MemberResource($result['member']),
-                'payment' => $result['payment'],
+                'message'         => 'Membership renewed successfully.',
+                'receipt_sent'    => $receiptSent,
+                'receipt_warning' => $receiptWarning,
+                'data'            => new MemberResource($result['member']),
+                'payment'         => $result['payment'],
             ], 200);
+            
         } catch (ValidationException $e) {
             return response()->json([
                 'error'  => collect($e->errors())->flatten()->first()
