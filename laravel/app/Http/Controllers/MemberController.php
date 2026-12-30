@@ -283,15 +283,35 @@ class MemberController extends Controller
         ], 200);
     }
 
-    public function regenerateQrToken(Member $member): JsonResponse
+   public function regenerateQrToken(Member $member): JsonResponse
     {
-        $member->update([
-            'qr_token' => Member::generateUniqueQrToken()
-        ]);
+        try {
+            $updatedMember = DB::transaction(function () use ($member): Member {
+                $lockedMember = Member::query()
+                    ->whereKey($member->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        return (new MemberResource($member->fresh()))
-        ->additional(['message' => 'QR Code successfully regenerated.'])
-        ->response();
+                $lockedMember->update([
+                    'qr_token' => Member::generateUniqueQrToken(),
+                ]);
+
+                return $lockedMember->fresh();
+            });
+
+            return (new MemberResource($updatedMember))
+                ->additional(['message' => 'QR Code successfully regenerated.'])
+                ->response()
+                ->setStatusCode(200);
+        } catch (Throwable $e) {
+            Log::error("QR token regeneration failed for member ID {$member->id}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'error' => 'Failed to regenerate QR code.',
+            ], 500);
+        }
     }
 
     /**
