@@ -104,6 +104,39 @@ class MemberController extends Controller
     }
 
     /**
+     * Attempt to send a mailable outside a DB transaction without failing the main operation.
+     *
+     * @return array{sent: bool, warning: ?string}
+     */
+    private function dispatchEmailSafely(?string $recipientEmail, object $mailable, string $failureMessage, array $logContext = []): array
+    {
+        if (! $recipientEmail) {
+            return [
+                'sent'    => false,
+                'warning' => null,
+            ];
+        }
+
+        try {
+            Mail::to($recipientEmail)->send($mailable);
+
+            return [
+                'sent'    => true,
+                'warning' => null,
+            ];
+        } catch (Throwable $mailEx) {
+            Log::warning($failureMessage . ': ' . $mailEx->getMessage(), array_merge([
+                'exception' => $mailEx,
+            ], $logContext));
+
+            return [
+                'sent'    => false,
+                'warning' => $failureMessage,
+            ];
+        }
+    }
+
+    /**
      * Store a newly created resource in storage.
      */
     public function store(StoreMemberRequest $request): JsonResponse
@@ -323,7 +356,7 @@ class MemberController extends Controller
                 'data'            => new MemberResource($result['member']),
                 'payment'         => $result['payment'],
             ], 200);
-            
+
         } catch (ValidationException $e) {
             return response()->json([
                 'error'  => collect($e->errors())->flatten()->first()
