@@ -324,7 +324,9 @@ class MemberController extends Controller
                 'days' => ['required', 'integer', 'not_in:0', 'min:-365', 'max:365'],
             ]);
 
-            DB::transaction(function () use ($member, $validated): void {
+            $days = (int) $validated['days'];
+
+            DB::transaction(function () use ($member, $days): void {
                 $lockedMember = Member::query()
                     ->whereKey($member->getKey())
                     ->lockForUpdate()
@@ -338,13 +340,13 @@ class MemberController extends Controller
                     ]);
                 }
 
-                $lockedMember->adjust_membership((int) $validated['days']);
+                $lockedMember->adjustMembership($days);
             });
 
             $member->refresh();
 
             return response()->json([
-                'message' => "Membership period adjusted by {$validated['days']} day(s).",
+                'message' => "Membership period adjusted by {$days} day(s).",
                 'member'  => new MemberResource($member),
             ], 200);
         } catch (AuthorizationException $e) {
