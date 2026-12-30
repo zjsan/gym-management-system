@@ -145,76 +145,83 @@ class MemberController extends Controller
         $uploadedPath = null;
 
         try {
-            // 1. Handle file upload outside the DB transaction to minimize connection lock time
             if ($request->hasFile('photo')) {
                 $uploadedPath = $request->file('photo')->store('members', 'public');
                 $validated['photo_path'] = $uploadedPath;
             }
 
-            // 2. Wrap only database operations in the transaction
-            $result = DB::transaction(function () use ($validated) {
+            $result = DB::transaction(function () use ($validated): array {
                 $validated['membership_start'] = now();
                 $validated['membership_end'] = now()->addDays(30);
                 $validated['is_active'] = true;
 
                 $member = Member::create($validated);
 
-                // Fetch registration fee rate
                 $membershipFee = GymSetting::where('key', 'monthly_membership_fee')->value('value') ?? 1200.00;
 
                 $payment = Payment::create([
-                    'receipt_no' => Payment::generateReceiptNumber(),
-                    'member_id' => $member->id,
-                    'walkin_id' => null,
-                    'processed_by' => Auth::id(),
-                    'category' => 'membership_registration',
-                    'amount' => $membershipFee,
+                    'receipt_no'     => Payment::generateReceiptNumber(),
+                    'member_id'      => $member->id,
+                    'walkin_id'      => null,
+                    'processed_by'   => Auth::id(),
+                    'category'       => 'membership_registration',
+                    'amount'         => $membershipFee,
                     'payment_method' => 'cash',
-                    'paid_at' => now(),
-                    'notes' => 'New member registration fee',
+                    'paid_at'        => now(),
+                    'notes'          => 'New member registration fee',
                 ]);
 
                 return [
-                    'member' => $member,
+                    'member'  => $member,
                     'payment' => $payment,
                 ];
             });
 
-            //placing the email sending block after successful transaction to avoid ghost email if there were a problm
             $member = $result['member'];
             $payment = $result['payment'];
 
-            if ($member->email) {
+            $receiptStatus = $this->dispatchEmailSafely(
+                $member->email,
+                new PaymentReceiptMail($payment, $member),
+                'Member registered, but sending the payment receipt email failed.',
+                ['member_id' => $member->id, 'payment_id' => $payment->id]
+            );
 
-                    //payment receipt email
-                    Mail::to($member->email)->send(new PaymentReceiptMail($payment, $member));
+            $qrStatus = $this->dispatchEmailSafely(
+                $member->email,
+                new MemberQrCodeMail($member),
+                'Member registered, but sending the QR code pass email failed.',
+                ['member_id' => $member->id]
+            );
 
-                    //qr code email
-                    Mail::to($member->email)->send(new MemberQrCodeMail($member)); // for local testing
-                    // Mail::to($member->email)->queue(new MemberQrCodeMail($member));
-            }
+            $warnings = array_values(array_filter([
+                $receiptStatus['warning'],
+                $qrStatus['warning'],
+            ]));
 
             return response()->json([
-                'message' => 'Member registered successfully.',
-                'data' => new MemberResource($member),
-                'payment' => $payment,
+                'message'              => 'Member registered successfully.',
+                'receipt_email_sent'   => $receiptStatus['sent'],
+                'qr_email_sent'        => $qrStatus['sent'],
+                'email_warnings'       => $warnings,
+                'data'                 => new MemberResource($member),
+                'payment'              => $payment,
             ], 201);
-
-        } catch (Throwable $e) { // Catch Throwable to capture both Exceptions and Errors
-            // Clean up uploaded file if it exists
+            
+        } catch (Throwable $e) {
             if ($uploadedPath) {
                 Storage::disk('public')->delete($uploadedPath);
             }
 
-           // TEMPORARY: Return the exact error to your Vue frontend response tab
+            Log::error('Member registration failed: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
             return response()->json([
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
+                'error' => 'Unable to register member at this time.',
             ], 500);
         }
     }
-
 
      /**
      * 
