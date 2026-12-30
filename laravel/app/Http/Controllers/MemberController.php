@@ -261,52 +261,73 @@ class MemberController extends Controller
     public function renewMembership(Member $member): JsonResponse
     {
         try {
-            if (!$member->can_renew) {
-                return response()->json([
-                    'error' => 'Lockout active. Members cannot renew their membership until 30 days have passed.'
-                ], 422);
-            }
+            $result = DB::transaction(function () use ($member): array {
+                $lockedMember = Member::query()
+                    ->whereKey($member->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $result = DB::transaction(function () use ($member){
-                $member->renew(); //Execute time extension on model
-
-                 //fetch renewal fee from gym setting table
-                $renewalFee = GymSetting::where('key', 'monthly_membership_fee')->value('value') ?? 1200.00;
-                
-                 //Record payment in ledger
-                $payment = Payment::create([
-                    'receipt_no' => Payment::generateReceiptNumber(),
-                    'member_id' => $member->id,
-                    'walkin_id' => null,
-                    'processed_by' => Auth::id(),
-                    'category' => 'membership_renewal',
-                    'amount' => $renewalFee,
-                    'payment_method' => 'cash',
-                    'paid_at' => now(),
-                    'notes' => 'Monthly membership renewal fee',
-                ]);
-
-                if ($member->email) {
-                    Mail::to($member->email)->send(new PaymentReceiptMail($payment, $member));
+                if (! $lockedMember->can_renew) {
+                    throw ValidationException::withMessages([
+                        'membership' => [
+                            'Lockout active. Members cannot renew their membership until 30 days have passed.',
+                        ],
+                    ]);
                 }
 
+                $lockedMember->renew();
+
+                $renewalFee = GymSetting::where('key', 'monthly_membership_fee')->value('value') ?? 1200.00;
+
+                $payment = Payment::create([
+                    'receipt_no'     => Payment::generateReceiptNumber(),
+                    'member_id'      => $lockedMember->id,
+                    'walkin_id'      => null,
+                    'processed_by'   => Auth::id(),
+                    'category'       => 'membership_renewal',
+                    'amount'         => $renewalFee,
+                    'payment_method' => 'cash',
+                    'paid_at'        => now(),
+                    'notes'          => 'Monthly membership renewal fee',
+                ]);
+
                 return [
-                    'member' => $member,
+                    'member'  => $lockedMember->fresh(),
                     'payment' => $payment,
                 ];
             });
 
+            if ($result['member']->email) {
+                try {
+                    Mail::to($result['member']->email)->send(
+                        new PaymentReceiptMail($result['payment'], $result['member'])
+                    );
+                } catch (Throwable $mailEx) {
+                    Log::warning("Renewal receipt email failed for member ID {$member->id}: " . $mailEx->getMessage(), [
+                        'exception' => $mailEx,
+                    ]);
+                }
+            }
+
             return response()->json([
                 'message' => 'Membership renewed successfully.',
-                'data' => new MemberResource($result['member']),
+                'data'    => new MemberResource($result['member']),
                 'payment' => $result['payment'],
             ], 200);
-
-       } catch (Throwable $e) {
+        } catch (ValidationException $e) {
+            return response()->json([
+                'error'  => collect($e->errors())->flatten()->first()
+                    ?? 'Lockout active. Members cannot renew their membership until 30 days have passed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (Throwable $e) {
             Log::error("Renewal failed for member ID {$member->id}: " . $e->getMessage(), [
-                'exception' => $e
+                'exception' => $e,
             ]);
-            return response()->json(['error' => 'An error occurred during renewal.'], 500);
+
+            return response()->json([
+                'error' => 'An error occurred during renewal.',
+            ], 500);
         }
     }
 
