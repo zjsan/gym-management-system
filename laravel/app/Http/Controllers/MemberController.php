@@ -228,30 +228,47 @@ class MemberController extends Controller
      * QR Code Image Rendering Endpoint
      */
 
-    public function getQrCode(Member $member)
+    public function getQrCode(Member $member): JsonResponse
     {
-        // Ensure existing members without a token get one on demand
-        if (!$member->qr_token) {
-            $member->qr_token = Member::generateUniqueQrToken();
-            $member->save();
+        try {
+            $token = DB::transaction(function () use ($member): string {
+                $lockedMember = Member::query()
+                    ->whereKey($member->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (! $lockedMember->qr_token) {
+                    $lockedMember->update([
+                        'qr_token' => Member::generateUniqueQrToken(),
+                    ]);
+                }
+
+                return $lockedMember->qr_token ?? $lockedMember->member_code;
+            });
+
+            // Generate clean SVG payload encoding the qr_token
+            $qrSvg = QrCode::size(250)
+                ->margin(1)
+                ->errorCorrection('H')// High error-correction for fast camera scanning
+                ->generate($token);
+
+            return response()->json([
+                'success' => true,
+                'data'    => [
+                    'qr_code'  => (string) $qrSvg,
+                    'qr_token' => $token,
+                ],
+            ], 200);
+        } catch (Throwable $e) {
+            Log::error("Failed generating QR code for member ID {$member->id}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error'   => 'Unable to generate QR code.',
+            ], 500);
         }
-
-        $token = $member->qr_token ?? $member->member_code;
-
-        // Generate clean SVG payload encoding the qr_token
-        $qrSvg = QrCode::size(250)
-            ->margin(1)
-            ->errorCorrection('H') // High error-correction for fast camera scanning
-            ->generate($token);
-
-        //  Explicitly return a JSON response object
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'qr_code' => (string) $qrSvg,
-                'qr_token' => $token,
-            ]
-        ]);
     }
 
     public function sendQrCodeEmail(Member $member): JsonResponse
