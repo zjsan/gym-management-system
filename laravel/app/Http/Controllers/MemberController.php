@@ -207,7 +207,7 @@ class MemberController extends Controller
                 'data'                 => new MemberResource($member),
                 'payment'              => $payment,
             ], 201);
-            
+
         } catch (Throwable $e) {
             if ($uploadedPath) {
                 Storage::disk('public')->delete($uploadedPath);
@@ -256,30 +256,31 @@ class MemberController extends Controller
 
     public function sendQrCodeEmail(Member $member): JsonResponse
     {
-
-        if (!$member->email) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Member does not have an active email address registered.'
-                ], 422);
-        }
-
-        try{
-            Mail::to($member->email)->send(new MemberQrCodeMail($member)); // for local testing
-
-            return response()->json([
-                'success' => true,
-                'message' => 'QR Code email has been queued for sending.'
-            ]);
-
-        }
-        catch (Exception $e) {
+        if (! $member->email) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to send email: ' . $e->getMessage()
+                'message' => 'Member does not have an active email address registered.',
+            ], 422);
+        }
+
+        $result = $this->dispatchEmailSafely(
+            $member->email,
+            new MemberQrCodeMail($member),
+            'Failed to send QR code email.',
+            ['member_id' => $member->id]
+        );
+
+        if (! $result['sent']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['warning'] ?? 'Failed to send QR code email.',
             ], 500);
         }
-       
+
+        return response()->json([
+            'success' => true,
+            'message' => 'QR Code email sent successfully.',
+        ], 200);
     }
 
     public function regenerateQrToken(Member $member): JsonResponse
