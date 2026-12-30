@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 
 class Member extends Model
@@ -91,10 +92,15 @@ class Member extends Model
      * Business Logic: Adjusts membership end date for gym closures.
      * Handles both positive extensions (+1d) and negative manual testing adjustments (-1d).
      */
-    public function adjust_membership(int $days = 1): void
+    public function adjustMembership(int $days = 1): void
     {
-        $currentEnd = $this->membership_end ? $this->membership_end->copy() : now();
-        $this->membership_end = $currentEnd->addDays($days)->endOfDay();
+        if (! $this->membership_end) {
+            throw ValidationException::withMessages([
+                'membership_end' => ['Membership end date is missing. Cannot adjust membership days.'],
+            ]);
+        }
+
+        $this->membership_end = $this->membership_end->copy()->addDays($days)->endOfDay();
 
         // If manually reducing days for testing, roll back the lockout tracking
         // so that manual date testing doesn't break the 30-day "can_renew" calculations.
