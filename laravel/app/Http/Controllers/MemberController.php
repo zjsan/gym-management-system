@@ -31,75 +31,78 @@ class MemberController extends Controller
     /**
      * Display a listing of the resource.
      */
-   public function index(Request $request): JsonResponse
-    {   
-        $defaultPerPage = 10;
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'search'   => ['nullable', 'string', 'max:100'],
+            'status'   => ['nullable', 'string', 'in:active,expiring_soon,expired'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'page'     => ['nullable', 'integer', 'min:1'],
+        ]);
 
-        $perPage = (int) $request->query('per_page', $defaultPerPage);
+        $perPage = $validated['per_page'] ?? 10;
+        $search  = isset($validated['search']) ? trim($validated['search']) : null;
+        $status  = $validated['status'] ?? null;
 
-        //check if it is integer and greater than 0, and set a maximum limit of 100 to prevent abuse
-        if ($perPage <= 0 || $perPage > 100) {
-            $perPage = $defaultPerPage; // fallback to default 
-        }
-
-        $search = $request->query('search');//fetch the search query parameter in the url for server-side searching
-        $status = $request->query('status');
-
-        $query = Member::query(); //defining a query
         try {
+            $query = Member::query();
 
-            //server-side searching by membership number and name of member
-            if (!empty($search)) {
-                $query->where(function (Builder $subQuery) use ($search) {
-                    $subQuery->where('membership_no', 'LIKE', "%{$search}%")
-                        ->orWhere('first_name', 'LIKE', "%{$search}%")
-                        ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere('email', 'LIKE', "%{$search}%");
-                        
+            if (! empty($search)) {
+                $escapedSearch = str_replace(
+                    ['\\', '%', '_'],
+                    ['\\\\', '\\%', '\\_'],
+                    $search
+                );
+
+                $query->where(function (Builder $subQuery) use ($escapedSearch) {
+                    $subQuery->where('membership_no', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhere('first_name', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhere('last_name', 'LIKE', "%{$escapedSearch}%")
+                        ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$escapedSearch}%"])
+                        ->orWhere('email', 'LIKE', "%{$escapedSearch}%");
                 });
-            }  
+            }
 
-            // Server-side filtering by membership status
-            if (!empty($status)) {
+            if (! empty($status)) {
                 $today = Carbon::today();
 
                 if ($status === 'expiring_soon') {
-                    // Members who are flagged active AND whose membership ends in the next 7 days
+                    // Active members whose membership ends within the next 7 days
                     $query->where('is_active', true)
                         ->whereNotNull('membership_end')
                         ->whereBetween('membership_end', [$today, Carbon::today()->addDays(7)->endOfDay()]);
-                        
                 } elseif ($status === 'expired') {
-                    // Members who are explicitly marked inactive OR whose end date has passed
+                    // Explicitly inactive members OR members whose end date has passed
                     $query->where(function (Builder $subQuery) use ($today) {
                         $subQuery->where('is_active', false)
-                                ->orWhere(function (Builder $nested) use ($today) {
-                                    $nested->whereNotNull('membership_end')
-                                            ->where('membership_end', '<', $today);
-                                });
+                            ->orWhere(function (Builder $nested) use ($today) {
+                                $nested->whereNotNull('membership_end')
+                                    ->where('membership_end', '<', $today);
+                            });
                     });
-                    
                 } elseif ($status === 'active') {
                     // Active members with an ongoing membership period
                     $query->where('is_active', true)
                         ->where(function (Builder $subQuery) use ($today) {
                             $subQuery->whereNull('membership_end')
-                                    ->orWhere('membership_end', '>=', $today);
+                                ->orWhere('membership_end', '>=', $today);
                         });
                 }
             }
 
-            //apply default ordering by creation date, showing oldest entries first
             $query->orderBy('members.created_at', 'asc');
 
             $members = $query->paginate($perPage);
 
-            // MemberResource::collection wraps an array of data neatly
             return MemberResource::collection($members)->response();
+        } catch (Throwable $e) {
+            Log::error('Failed fetching members', [
+                'exception' => $e,
+            ]);
 
-        } catch (Exception $e) {
-            Log::error("Failed fetching members: " . $e->getMessage());
-            return response()->json(['error' => 'Unable to retrieve members.'], 500);
+            return response()->json([
+                'error' => 'Unable to retrieve members.',
+            ], 500);
         }
     }
 
