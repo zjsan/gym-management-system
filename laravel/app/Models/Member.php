@@ -120,14 +120,17 @@ class Member extends Model
     }
 
     /**
-     * Real-time computed active status based on calendar date.
+     * Real-time computed active status based on stored flag and calendar date.
      */
     public function getIsActiveAttribute(): bool
     {
+        $rawActive = (bool) ($this->attributes['is_active'] ?? true);
 
-        // Calendar Date Expiration Guard
-        // If today is past the membership_end date, they are inactive regardless of time.
-        if ($this->membership_end && today()->greaterThan(Carbon::parse($this->membership_end)->startOfDay())) {
+        if (! $rawActive) {
+            return false;
+        }
+
+        if ($this->membership_end && today()->greaterThan($this->membership_end->copy()->startOfDay())) {
             return false;
         }
 
