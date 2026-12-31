@@ -484,6 +484,9 @@ class MemberController extends Controller
     /**
      * Update the specified resource in storage.
      */
+    /**
+     * Update the specified resource in storage.
+     */
     public function update(StoreMemberRequest $request, Member $member): JsonResponse
     {
         $validated = $request->validated();
@@ -491,7 +494,7 @@ class MemberController extends Controller
         $newUploadedPath = null;
 
         try {
-            return DB::transaction(function () use ($request, $member, $validated, $oldPhotoPath, &$newUploadedPath) {
+            $updatedMember = DB::transaction(function () use ($request, $member, $validated, $oldPhotoPath, &$newUploadedPath): Member {
                 if ($request->hasFile('photo')) {
                     $newUploadedPath = $request->file('photo')->store('members', 'public');
                     $validated['photo_path'] = $newUploadedPath;
@@ -499,23 +502,44 @@ class MemberController extends Controller
 
                 $member->update($validated);
 
-                // Delete the OLD photo ONLY after a successful DB operation commit
-                if ($request->hasFile('photo') && $oldPhotoPath) {
-                    Storage::disk('public')->delete($oldPhotoPath);
+                //delete the old photo if there's a new one
+                if ($request->hasFile('photo') && $oldPhotoPath && $oldPhotoPath !== $newUploadedPath) {
+                    DB::afterCommit(function () use ($oldPhotoPath): void {
+                        Storage::disk('public')->delete($oldPhotoPath);
+                    });
                 }
 
-                return response()->json([
-                    'message' => 'Member updated successfully',
-                    'member' => new MemberResource($member->fresh())
-                ], 200);
+                return $member->fresh();
             });
-        } catch (Exception $e) {
-            // Cleanup failed new upload immediately
+
+            return response()->json([
+                'message' => 'Member updated successfully',
+                'member'  => new MemberResource($updatedMember),
+            ], 200);
+        } 
+        catch (ValidationException $e) {
             if ($newUploadedPath) {
                 Storage::disk('public')->delete($newUploadedPath);
             }
-            Log::error("Failed updating member ID {$member->id}: " . $e->getMessage());
-            return response()->json(['error' => 'Update transaction failed.'], 500);
+
+            return response()->json([
+                'message' => collect($e->errors())->flatten()->first() ?? 'Validation failed.',
+                'error'   => collect($e->errors())->flatten()->first() ?? 'Validation failed.',
+                'errors'  => $e->errors(),
+            ], 422);
+        } 
+        catch (Throwable $e) {
+            if ($newUploadedPath) {
+                Storage::disk('public')->delete($newUploadedPath);
+            }
+
+            Log::error("Failed updating member ID {$member->id}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'error' => 'Update transaction failed.',
+            ], 500);
         }
     }
 
