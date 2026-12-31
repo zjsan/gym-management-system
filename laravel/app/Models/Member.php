@@ -57,19 +57,17 @@ class Member extends Model
      */
     public function getCanRenewAttribute(): bool
     {
-        // RULE EXCEPTION: If they are already expired, they must be allowed to renew immediately.
         if ($this->isExpired()) {
             return true;
         }
 
         $baselineDate = $this->last_renewal_at ?? $this->created_at;
-        
-        if (!$baselineDate) {
+
+        if (! $baselineDate) {
             return true;
         }
-    
-        // Strict checking
-        return now()->diffInDays($baselineDate) >= 30;
+
+        return $baselineDate->copy()->startOfDay()->diffInDays(today()) >= 30;
     }
 
     /**
