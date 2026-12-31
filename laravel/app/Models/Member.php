@@ -200,31 +200,37 @@ class Member extends Model
     public function scopeSearchQuery($query, ?string $searchTerm)
     {
         $term = trim($searchTerm ?? '');
-        
-        if (empty($term)) {
+
+        if ($term === '') {
             return $query;
         }
 
+        $escapedTerm = str_replace(
+            ['\\', '%', '_'],
+            ['\\\\', '\\%', '\\_'],
+            $term
+        );
+
         $digitsOnly = preg_replace('/\D/', '', $term);
+        $escapedDigits = $digitsOnly
+            ? str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $digitsOnly)
+            : '';
 
-        return $query->where(function ($q) use ($term, $digitsOnly) {
-            $q->where('qr_token', $term) 
-            ->orWhere('membership_no', $term)
-            ->orWhere('id', $term)
-            ->orWhere('first_name', 'LIKE', "%{$term}%")
-            ->orWhere('last_name', 'LIKE', "%{$term}%")
-            
-            // Database-safe concatenation
-            ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", ["%{$term}%"])
-            
-            ->orWhere('membership_no', 'LIKE', "%{$term}%");
+        return $query->where(function ($q) use ($term, $escapedTerm, $escapedDigits) {
+            $q->where('qr_token', $term)
+                ->orWhere('membership_no', $term)
+                ->orWhere('id', $term)
+                ->orWhere('first_name', 'LIKE', "%{$escapedTerm}%")
+                ->orWhere('last_name', 'LIKE', "%{$escapedTerm}%")
+                ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", ["%{$escapedTerm}%"])
+                ->orWhere('membership_no', 'LIKE', "%{$escapedTerm}%");
 
-            if (!empty($digitsOnly)) {
-                $q->orWhere('membership_no', 'LIKE', "%{$digitsOnly}%");
+            if ($escapedDigits !== '') {
+                $q->orWhere('membership_no', 'LIKE', "%{$escapedDigits}%");
             }
         });
     }
-
+    
     public function attendanceLogs()
     {
         return $this->hasMany(AttendanceLogging::class);
