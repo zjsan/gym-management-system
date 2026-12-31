@@ -111,9 +111,15 @@ class Member extends Model
         $this->save();
     }
 
-    //function to derived age from date of birth
-    public function getAgeAttribute()
+    /**
+     * Derived age in years from date_of_birth.
+     */
+    public function getAgeAttribute(): ?int
     {
+        if (! $this->date_of_birth) {
+            return null;
+        }
+
         return Carbon::parse($this->date_of_birth)->age;
     }
 
