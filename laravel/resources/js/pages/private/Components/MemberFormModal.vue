@@ -43,6 +43,15 @@
                 @submit.prevent="handleSubmit"
                 class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-6"
             >
+                <!-- Top-Level / Server Error Banner -->
+                <div
+                    v-if="summaryError"
+                    role="alert"
+                    class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                >
+                    {{ summaryError }}
+                </div>
+
                 <!-- Section 1: Identity & Photo -->
                 <section class="space-y-4">
                     <h3
@@ -87,10 +96,7 @@
 
                         <div class="flex items-center gap-2 shrink-0">
                             <button
-                                v-if="
-                                    previewSrc &&
-                                    typeof removePhoto === 'function'
-                                "
+                                v-if="previewSrc"
                                 type="button"
                                 @click="removePhoto"
                                 class="h-8 px-2.5 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 transition-colors cursor-pointer"
@@ -106,6 +112,7 @@
                         </div>
 
                         <input
+                            ref="photoInputRef"
                             id="member-photo"
                             type="file"
                             accept="image/*"
@@ -115,11 +122,12 @@
                     </div>
                     <p
                         v-if="
-                            errors?.photo?.length || errors?.photo_url?.length
+                            fieldErrors?.photo?.length ||
+                            fieldErrors?.photo_url?.length
                         "
                         class="text-[11px] font-medium text-red-600"
                     >
-                        {{ (errors.photo || errors.photo_url)[0] }}
+                        {{ (fieldErrors.photo || fieldErrors.photo_url)[0] }}
                     </p>
 
                     <!-- First & Last Name -->
@@ -138,20 +146,20 @@
                                 placeholder="First name"
                                 required
                                 :aria-invalid="
-                                    Boolean(errors?.first_name?.length)
+                                    Boolean(fieldErrors?.first_name?.length)
                                 "
                                 :class="[
                                     'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                    errors?.first_name?.length
+                                    fieldErrors?.first_name?.length
                                         ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
                             />
                             <p
-                                v-if="errors?.first_name?.length"
+                                v-if="fieldErrors?.first_name?.length"
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.first_name[0] }}
+                                {{ fieldErrors.first_name[0] }}
                             </p>
                         </div>
 
@@ -169,20 +177,20 @@
                                 placeholder="Last name"
                                 required
                                 :aria-invalid="
-                                    Boolean(errors?.last_name?.length)
+                                    Boolean(fieldErrors?.last_name?.length)
                                 "
                                 :class="[
                                     'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                    errors?.last_name?.length
+                                    fieldErrors?.last_name?.length
                                         ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
                             />
                             <p
-                                v-if="errors?.last_name?.length"
+                                v-if="fieldErrors?.last_name?.length"
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.last_name[0] }}
+                                {{ fieldErrors.last_name[0] }}
                             </p>
                         </div>
                     </div>
@@ -203,20 +211,20 @@
                                 autocomplete="bday"
                                 required
                                 :aria-invalid="
-                                    Boolean(errors?.date_of_birth?.length)
+                                    Boolean(fieldErrors?.date_of_birth?.length)
                                 "
                                 :class="[
                                     'h-9 bg-white text-xs text-zinc-900 tabular-nums focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                    errors?.date_of_birth?.length
+                                    fieldErrors?.date_of_birth?.length
                                         ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
                             />
                             <p
-                                v-if="errors?.date_of_birth?.length"
+                                v-if="fieldErrors?.date_of_birth?.length"
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.date_of_birth[0] }}
+                                {{ fieldErrors.date_of_birth[0] }}
                             </p>
                         </div>
 
@@ -231,13 +239,15 @@
                                 id="member-gender"
                                 v-model="localForm.gender"
                                 required
-                                :aria-invalid="Boolean(errors?.gender?.length)"
+                                :aria-invalid="
+                                    Boolean(fieldErrors?.gender?.length)
+                                "
                                 :class="[
                                     'w-full h-9 px-3 rounded-md bg-white border text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[#F8313B]/20 focus:border-[#F8313B]',
                                     !localForm.gender
                                         ? 'text-zinc-400'
                                         : 'text-zinc-900',
-                                    errors?.gender?.length
+                                    fieldErrors?.gender?.length
                                         ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
@@ -254,10 +264,10 @@
                                 </option>
                             </select>
                             <p
-                                v-if="errors?.gender?.length"
+                                v-if="fieldErrors?.gender?.length"
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.gender[0] }}
+                                {{ fieldErrors.gender[0] }}
                             </p>
                         </div>
                     </div>
@@ -287,20 +297,20 @@
                                 placeholder="09XX XXX XXXX"
                                 required
                                 :aria-invalid="
-                                    Boolean(errors?.contact_number?.length)
+                                    Boolean(fieldErrors?.contact_number?.length)
                                 "
                                 :class="[
                                     'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 tabular-nums focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                    errors?.contact_number?.length
+                                    fieldErrors?.contact_number?.length
                                         ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
                             />
                             <p
-                                v-if="errors?.contact_number?.length"
+                                v-if="fieldErrors?.contact_number?.length"
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.contact_number[0] }}
+                                {{ fieldErrors.contact_number[0] }}
                             </p>
                         </div>
 
@@ -319,22 +329,26 @@
                                 required
                                 :aria-invalid="
                                     Boolean(
-                                        errors?.emergency_contact_number
+                                        fieldErrors?.emergency_contact_number
                                             ?.length,
                                     )
                                 "
                                 :class="[
                                     'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 tabular-nums focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                    errors?.emergency_contact_number?.length
+                                    fieldErrors?.emergency_contact_number
+                                        ?.length
                                         ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                         : 'border-zinc-200',
                                 ]"
                             />
                             <p
-                                v-if="errors?.emergency_contact_number?.length"
+                                v-if="
+                                    fieldErrors?.emergency_contact_number
+                                        ?.length
+                                "
                                 class="text-[11px] font-medium text-red-600"
                             >
-                                {{ errors.emergency_contact_number[0] }}
+                                {{ fieldErrors.emergency_contact_number[0] }}
                             </p>
                         </div>
                     </div>
@@ -353,19 +367,19 @@
                             autocomplete="email"
                             placeholder="member@example.com"
                             required
-                            :aria-invalid="Boolean(errors?.email?.length)"
+                            :aria-invalid="Boolean(fieldErrors?.email?.length)"
                             :class="[
                                 'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                errors?.email?.length
+                                fieldErrors?.email?.length
                                     ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                     : 'border-zinc-200',
                             ]"
                         />
                         <p
-                            v-if="errors?.email?.length"
+                            v-if="fieldErrors?.email?.length"
                             class="text-[11px] font-medium text-red-600"
                         >
-                            {{ errors.email[0] }}
+                            {{ fieldErrors.email[0] }}
                         </p>
                     </div>
 
@@ -382,19 +396,21 @@
                             autocomplete="street-address"
                             placeholder="Street, Barangay, City / Municipality"
                             required
-                            :aria-invalid="Boolean(errors?.address?.length)"
+                            :aria-invalid="
+                                Boolean(fieldErrors?.address?.length)
+                            "
                             :class="[
                                 'h-9 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-[#F8313B]/20 focus-visible:border-[#F8313B]',
-                                errors?.address?.length
+                                fieldErrors?.address?.length
                                     ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/20'
                                     : 'border-zinc-200',
                             ]"
                         />
                         <p
-                            v-if="errors?.address?.length"
+                            v-if="fieldErrors?.address?.length"
                             class="text-[11px] font-medium text-red-600"
                         >
-                            {{ errors.address[0] }}
+                            {{ fieldErrors.address[0] }}
                         </p>
                     </div>
                 </section>
@@ -471,9 +487,18 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    formError: {
+        type: String,
+        default: "",
+    },
 });
 
-const emit = defineEmits(["update:open", "submit", "file-change"]);
+const emit = defineEmits([
+    "update:open",
+    "submit",
+    "file-change",
+    "remove-photo",
+]);
 
 const createEmptyForm = () => ({
     first_name: "",
@@ -489,6 +514,7 @@ const createEmptyForm = () => ({
 
 const localForm = reactive(createEmptyForm());
 const objectPreviewUrl = ref("");
+const photoInputRef = ref(null);
 
 const revokeObjectPreview = () => {
     if (objectPreviewUrl.value) {
@@ -497,8 +523,15 @@ const revokeObjectPreview = () => {
     }
 };
 
+const clearFileInput = () => {
+    if (photoInputRef.value) {
+        photoInputRef.value.value = "";
+    }
+};
+
 const syncFormFromProps = () => {
     revokeObjectPreview();
+    clearFileInput();
     const empty = createEmptyForm();
     Object.assign(localForm, empty, props.initialData || {});
 };
@@ -510,10 +543,32 @@ watch(
             syncFormFromProps();
         } else {
             revokeObjectPreview();
+            clearFileInput();
         }
     },
     { immediate: true },
 );
+
+const fieldErrors = computed(() => {
+    const errs = props.errors;
+    if (!errs || typeof errs !== "object") return {};
+    if (errs.fields && typeof errs.fields === "object") {
+        return errs.fields;
+    }
+    return errs;
+});
+
+const summaryError = computed(() => {
+    if (props.formError) return props.formError;
+    if (
+        props.errors &&
+        typeof props.errors === "object" &&
+        typeof props.errors.message === "string"
+    ) {
+        return props.errors.message;
+    }
+    return "";
+});
 
 const previewSrc = computed(
     () => objectPreviewUrl.value || localForm.photo_url || "",
@@ -528,6 +583,14 @@ const onFileChange = (event) => {
     emit("file-change", file, event);
 };
 
+const removePhoto = () => {
+    revokeObjectPreview();
+    clearFileInput();
+    localForm.photo_url = "";
+    emit("remove-photo");
+    emit("file-change", null, null);
+};
+
 const handleSubmit = () => {
     emit("submit", { ...localForm });
 };
@@ -535,6 +598,7 @@ const handleSubmit = () => {
 const handleOpenChange = (value) => {
     if (!value) {
         revokeObjectPreview();
+        clearFileInput();
     }
     emit("update:open", value);
 };
