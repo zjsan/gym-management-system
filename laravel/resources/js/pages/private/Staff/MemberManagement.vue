@@ -726,12 +726,14 @@
             </div>
         </Card>
 
-        <!-- Member Detail Card Dialog (with Renew Action) -->
+        <!-- Member Detail Card Dialog (with Renew, Edit, and QR Actions) -->
         <MemberDetailModal
             v-model:open="isDetailModalOpen"
             :member="selectedMember"
             :loading="memberStore.loading"
             @renew="handleDetailRenew"
+            @edit="handleDetailEdit"
+            @open-qr="handleDetailOpenQr"
         />
 
         <!-- Register / Edit Member Shadcn Dialog Modal -->
@@ -741,6 +743,7 @@
             :initial-data="memberForm"
             :loading="memberStore.loading"
             :errors="memberStore.errors"
+            :form-error="modalErrorMessage"
             @file-change="handleModalFileChange"
             @submit="handleModalSubmit"
         />
@@ -962,6 +965,16 @@ const handleModalSubmit = async (formPayload) => {
     if (submitted && !hasStoreErrors.value) {
         isMemberModalOpen.value = false;
     }
+};
+
+const handleDetailEdit = (member) => {
+    isDetailModalOpen.value = false;
+    openEditModal(member);
+};
+
+const handleDetailOpenQr = async (member) => {
+    isDetailModalOpen.value = false;
+    await openQrModal(member);
 };
 
 // ---------------------------------------------------
