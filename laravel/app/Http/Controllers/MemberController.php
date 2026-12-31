@@ -484,9 +484,6 @@ class MemberController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(StoreMemberRequest $request, Member $member): JsonResponse
     {
         $validated = $request->validated();
