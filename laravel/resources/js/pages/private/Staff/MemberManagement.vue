@@ -810,22 +810,24 @@ import {
     ShieldAlert,
 } from "lucide-vue-next";
 
-//navigation
+// Navigation
 const route = useRoute();
+const router = useRouter();
 
-// Local states
+// Store & local states
 const memberStore = useMemberStore();
+const authStore = useAuthStore();
+const isAdmin = computed(() => authStore.isAdmin);
+
 const isEditing = ref(false);
 const currentMemberId = ref(null);
 const searchQuery = ref("");
 const isMemberModalOpen = ref(false);
-const authStore = useAuthStore();
-const isAdmin = computed(() => authStore.isAdmin);
 
 const adjustDaysError = ref("");
 const adjustingMemberId = ref(null);
 
-//  QR Badge Modal States
+// QR Badge Modal States
 const showQrModal = ref(false);
 const selectedQrMember = ref(null);
 
@@ -836,15 +838,24 @@ const modalErrorMessage = ref("");
 
 const isEmailingQr = ref(false);
 
-//status filtering function
-const onFilterChange = () => {
-    memberStore.setStatusFilter(memberStore.statusFilter);
+const hasStoreErrors = computed(() => {
+    const errs = memberStore.errors;
+    if (!errs) return false;
+    const fieldCount = Object.keys(errs.fields || {}).length;
+    return Boolean(errs.message || fieldCount > 0);
+});
+
+// Status filtering function
+const onFilterChange = async () => {
+    errorMessage.value = "";
     searchQuery.value = "";
+    await memberStore.setStatusFilter(memberStore.statusFilter);
 };
 
-const handleResetFilters = () => {
-    memberStore.resetFilters();
+const handleResetFilters = async () => {
+    errorMessage.value = "";
     searchQuery.value = "";
+    await memberStore.resetFilters();
 };
 
 const isDetailModalOpen = ref(false);
@@ -864,18 +875,15 @@ const handleDetailRenew = async (memberId) => {
 // Search and Pagination Logic
 // ---------------------------------------------------
 const loadPage = async (pageNumber, searchKeyword = searchQuery.value) => {
-    try {
-        errorMessage.value = "";
-        await memberStore.fetchMembers(
-            pageNumber,
-            memberStore.itemsPerPage,
-            searchKeyword,
-        );
-    } catch (err) {
-        errorMessage.value =
-            err?.response?.data?.message ||
-            err?.message ||
-            "Failed to load registry.";
+    errorMessage.value = "";
+    const res = await memberStore.fetchMembers(
+        pageNumber,
+        memberStore.itemsPerPage,
+        searchKeyword,
+    );
+
+    if (res && !res.success && !res.aborted) {
+        errorMessage.value = res.message || "Failed to load registry.";
     }
 };
 
@@ -938,8 +946,6 @@ const handleModalOpenChange = (open) => {
 };
 
 const handleModalFileChange = (file, event) => {
-    // Assign `memberForm.photo = file`
-    // and call your existing file handler if needed:
     memberForm.value.photo = file;
     if (typeof handleFileUpload === "function" && event) {
         handleFileUpload(event);
@@ -952,11 +958,8 @@ const handleModalSubmit = async (formPayload) => {
         ...formPayload,
     };
 
-    await submitForm();
-
-    const hasErrors =
-        memberStore.errors && Object.keys(memberStore.errors).length > 0;
-    if (!memberStore.errors || Object.keys(memberStore.errors).length === 0) {
+    const submitted = await submitForm();
+    if (submitted && !hasStoreErrors.value) {
         isMemberModalOpen.value = false;
     }
 };
@@ -978,15 +981,11 @@ const isContactInfoValid = computed(() => {
     return isContactNumberValid.value && isEmergencyContactValid.value;
 });
 
-// email format validation using standard email validation regex pattern
+// Email format validation
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-//  Computed validation flag
 const isEmailInvalid = computed(() => {
-    // If the input is empty, let required handle it
     if (!memberForm.value.email) return false;
-
-    // Returns true if the email fails the regex test
     return !emailRegex.test(memberForm.value.email);
 });
 
@@ -1011,12 +1010,15 @@ const resetForm = () => {
     isEditing.value = false;
     currentMemberId.value = null;
     memberForm.value = { ...initialState };
+    modalErrorMessage.value = "";
     memberStore.errors = null;
 };
 
 const editMember = (member) => {
     isEditing.value = true;
     currentMemberId.value = member.id;
+    modalErrorMessage.value = "";
+    memberStore.errors = null;
 
     const rawBirthDate = member.date_of_birth
         ? member.date_of_birth.substring(0, 10)
@@ -1039,7 +1041,7 @@ const editMember = (member) => {
 // Photo Handling
 // ---------------------------------------------------
 const handleFileUpload = (event) => {
-    if (event.target.files.length > 0) {
+    if (event.target.files?.length > 0) {
         memberForm.value.photo = event.target.files[0];
     }
 };
@@ -1048,11 +1050,15 @@ const handleFileUpload = (event) => {
 // Form Submission
 // ---------------------------------------------------
 const submitForm = async () => {
-    if (memberStore.loading) return;
+    if (memberStore.loading) return false;
+
+    errorMessage.value = "";
+    modalErrorMessage.value = "";
 
     if (!isContactInfoValid.value) {
-        alert("Please provide valid Philippine mobile numbers.");
-        return;
+        modalErrorMessage.value =
+            "Please provide valid Philippine mobile numbers.";
+        return false;
     }
 
     const form = memberForm.value;
@@ -1072,49 +1078,42 @@ const submitForm = async () => {
         data.append("photo", form.photo);
     }
 
-    try {
-        let result;
-        if (isEditing.value) {
-            // Laravel-friendly spoofing fallback method for multipart PUT configurations
-            data.append("_method", "PUT");
-            result = await memberStore.updateMember(
-                currentMemberId.value,
-                data,
-            );
-        } else {
-            result = await memberStore.addMember(data);
-        }
+    const wasEditing = isEditing.value;
+    const targetId = currentMemberId.value;
 
-        if (result && result.success) {
-            successMessage.value = isEditing.value
-                ? "Member updated successfully!"
-                : "Member added successfully!";
-            resetForm();
-            await loadPage(currentPage.value); // Hot-reload current dataset view
-        } else {
-            alert(
-                result?.message ||
-                    "Action failed. Double-check backend validation schemas.",
-            );
-        }
-    } catch (error) {
-        console.error("Form submission failed:", error);
-        const errMsg =
-            error.response?.data?.message ||
-            "A network error occurred. Please try again later.";
-        alert(errMsg);
+    const result = wasEditing
+        ? await (data.append("_method", "PUT"),
+          memberStore.updateMember(targetId, data))
+        : await memberStore.addMember(data);
+
+    if (result && result.success) {
+        successMessage.value = wasEditing
+            ? result.message || "Member updated successfully!"
+            : result.message || "Member added successfully!";
+        resetForm();
+        await loadPage(currentPage.value);
+        return true;
     }
+
+    modalErrorMessage.value =
+        result?.message ||
+        memberStore.errors?.message ||
+        "Action failed. Double-check backend validation schemas.";
+    return false;
 };
 
 // ---------------------------------------------------
 // Member Additional Operations
 // ---------------------------------------------------
-
 const handleRenew = async (id) => {
     if (confirm("Confirm membership extension by 30 days?")) {
+        errorMessage.value = "";
         const res = await memberStore.renewMember(id);
-        if (!res.success) {
-            alert(res.message);
+        if (res.success) {
+            successMessage.value =
+                res.message || "Membership renewed successfully!";
+        } else {
+            errorMessage.value = res.message || "Renewal failed.";
         }
     }
 };
@@ -1138,7 +1137,6 @@ const handleDayAdjustment = async (id, days, member = null) => {
     try {
         const res = await memberStore.adjustMemberDays(id, days);
         if (!res.success) {
-            // Surfaces 403 / 422 / validation errors cleanly in UI state
             adjustDaysError.value =
                 res.message || "Unable to adjust membership days.";
             return;
@@ -1186,21 +1184,21 @@ const canAdjustMemberDays = (member) => {
     return Boolean(member.is_active) && !isExpired(member.membership_end);
 };
 
-//  Open Modal & Fetch QR Code
+// Open Modal & Fetch QR Code
 const openQrModal = async (member) => {
     selectedQrMember.value = member;
     showQrModal.value = true;
     await memberStore.fetchMemberQrCode(member.id);
 };
 
-//  Close Modal & Clear State
+// Close Modal & Clear State
 const closeQrModal = () => {
     showQrModal.value = false;
     selectedQrMember.value = null;
     memberStore.clearQrData();
 };
 
-//  Regenerate QR Token Handler
+// Regenerate QR Token Handler
 const handleRegenerateQr = async () => {
     if (!selectedQrMember.value) return;
 
@@ -1212,12 +1210,15 @@ const handleRegenerateQr = async () => {
     const res = await memberStore.regenerateMemberQrToken(
         selectedQrMember.value.id,
     );
-    if (!res.success) {
-        alert(res.message);
+    if (res.success) {
+        selectedQrMember.value = res.data || selectedQrMember.value;
+        successMessage.value = res.message || "QR token regenerated.";
+    } else {
+        errorMessage.value = res.message || "Failed to regenerate QR token.";
     }
 };
 
-//  Print Badge Handler
+// Print Badge Handler
 const printQrBadge = () => {
     const badgeElement = document.getElementById("printable-qr-badge");
     if (!badgeElement) return;
@@ -1247,7 +1248,7 @@ const printQrBadge = () => {
     printWindow.close();
 };
 
-//QR code email sending function
+// QR code email sending function
 const handleSendQrEmail = async () => {
     if (!selectedQrMember.value) return;
 
@@ -1256,23 +1257,22 @@ const handleSendQrEmail = async () => {
     isEmailingQr.value = false;
 
     if (res.success) {
-        alert("QR Code email has been queued for sending.");
+        successMessage.value =
+            res.message || "QR Code email has been queued for sending.";
     } else {
-        alert(res.message || "Failed to queue QR Code email.");
+        errorMessage.value = res.message || "Failed to queue QR Code email.";
     }
 };
 
 // ---------------------------------------------------
 // Mounting Guards
 // ---------------------------------------------------
-onMounted(() => {
-    console.log("Component mounted, loading initial data.");
-    loadPage(currentPage.value, searchQuery.value.trim() || "");
-
-    // Catch URL query from Dashboard button
+onMounted(async () => {
     if (route.query.filter) {
         memberStore.statusFilter = route.query.filter;
     }
+
+    await loadPage(currentPage.value, searchQuery.value.trim() || "");
 });
 
 onUnmounted(() => {
