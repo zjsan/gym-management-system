@@ -8,7 +8,7 @@
         leave-to-class="opacity-0 -translate-y-1"
     >
         <div
-            v-if="visible && message"
+            v-if="visible"
             :role="variant === 'error' ? 'alert' : 'status'"
             :aria-live="variant === 'error' ? 'assertive' : 'polite'"
             :class="[
@@ -66,11 +66,12 @@ import { computed, ref, watch, onBeforeUnmount } from "vue";
 import { X } from "lucide-vue-next";
 
 const props = defineProps({
-    // "error" | "success"
+    // "error" | "success" | "warning" | "info"
     variant: {
         type: String,
         default: "error",
-        validator: (val) => ["error", "success"].includes(val),
+        validator: (val) =>
+            ["error", "success", "warning", "info"].includes(val),
     },
     title: {
         type: String,
@@ -79,6 +80,11 @@ const props = defineProps({
     message: {
         type: String,
         default: "",
+    },
+    // Increment or pass a timestamp/key to re-show even when message text is unchanged
+    triggerKey: {
+        type: [String, Number],
+        default: 0,
     },
     dismissible: {
         type: Boolean,
@@ -116,6 +122,26 @@ const variantClasses = computed(() => {
         };
     }
 
+    if (props.variant === "warning") {
+        return {
+            container: "border-amber-200/90 bg-amber-50/85 text-[#0F1115]",
+            dot: "bg-amber-500",
+            title: "text-amber-950",
+            text: "text-amber-900",
+            dismiss: "text-amber-700/70 hover:text-amber-950",
+        };
+    }
+
+    if (props.variant === "info") {
+        return {
+            container: "border-slate-200/90 bg-slate-50/90 text-[#0F1115]",
+            dot: "bg-slate-500",
+            title: "text-slate-900",
+            text: "text-slate-700",
+            dismiss: "text-slate-600/70 hover:text-slate-900",
+        };
+    }
+
     return {
         container: "border-[#F8313B]/25 bg-[#F8313B]/[0.06] text-[#0F1115]",
         dot: "bg-[#F8313B]",
@@ -131,10 +157,9 @@ const handleDismiss = () => {
     emit("dismiss");
 };
 
-// Re-show whenever a new message arrives and start auto-dismiss timer if configured
 watch(
-    () => props.message,
-    (newMessage) => {
+    [() => props.message, () => props.triggerKey],
+    ([newMessage]) => {
         clearDismissTimer();
         dismissed.value = false;
 
