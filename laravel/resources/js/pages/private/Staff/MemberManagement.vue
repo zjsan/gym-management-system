@@ -1,48 +1,14 @@
 <template>
     <div class="space-y-5">
-        <!-- Error & Status Alerts (403 / 422 / Success) -->
-        <div v-if="adjustDaysError || successMessage" class="mb-3 space-y-2">
-            <Alert
-                v-if="adjustDaysError"
-                variant="destructive"
-                class="bg-white border-[#F8313B]/40 text-[#0F1115]"
-            >
-                <ShieldAlert class="w-4 h-4 text-[#F8313B]" />
-                <AlertTitle class="text-xs font-bold text-[#F8313B]">
-                    Adjustment Notice
-                </AlertTitle>
-                <AlertDescription
-                    class="text-xs text-zinc-700 flex items-center justify-between gap-3"
-                >
-                    <span>{{ adjustDaysError }}</span>
-                    <button
-                        type="button"
-                        @click="adjustDaysError = ''"
-                        class="text-[11px] font-semibold underline shrink-0 cursor-pointer"
-                    >
-                        Dismiss
-                    </button>
-                </AlertDescription>
-            </Alert>
-
-            <Alert
-                v-if="successMessage"
-                class="bg-emerald-50/70 border-emerald-200 text-[#0F1115]"
-            >
-                <AlertDescription
-                    class="text-xs font-medium text-emerald-900 flex items-center justify-between gap-3"
-                >
-                    <span>{{ successMessage }}</span>
-                    <button
-                        type="button"
-                        @click="successMessage = ''"
-                        class="text-[11px] font-semibold underline shrink-0 cursor-pointer"
-                    >
-                        Dismiss
-                    </button>
-                </AlertDescription>
-            </Alert>
-        </div>
+        <!-- Unified Status Banner (403 / 422 / Validation / Success) -->
+        <StatusBanner
+            :variant="banner.variant"
+            :title="banner.title"
+            :message="banner.message"
+            :trigger-key="banner.triggerKey"
+            :auto-dismiss-ms="banner.variant === 'success' ? 4000 : 0"
+            @dismiss="clearBanner"
+        />
 
         <!-- Single Self-Contained Member Directory Card -->
         <Card
@@ -293,7 +259,7 @@
                             :key="member.id"
                             class="group border-zinc-100 hover:bg-zinc-50/80 transition-colors"
                         >
-                            <!-- 1. Member Identity (Full details preserved across all screen sizes) -->
+                            <!-- 1. Member Identity -->
                             <TableCell
                                 class="py-3.5 px-4 sm:px-5 text-left align-middle"
                             >
@@ -445,7 +411,12 @@
                                             type="button"
                                             @click="openQrModal(member)"
                                             title="View or print member QR pass"
-                                            class="inline-flex items-center justify-center gap-1.5 h-full px-2.5 text-[11px] font-semibold text-[#0F1115] hover:bg-zinc-50 rounded-r-md transition-colors cursor-pointer"
+                                            :class="[
+                                                'inline-flex items-center justify-center gap-1.5 h-full px-2.5 text-[11px] font-semibold text-[#0F1115] hover:bg-zinc-50 transition-colors cursor-pointer',
+                                                !authStore.isStaff
+                                                    ? 'rounded-r-md'
+                                                    : '',
+                                            ]"
                                         >
                                             <QrCode
                                                 class="w-3.5 h-3.5 text-[#F8313B] shrink-0"
@@ -493,10 +464,6 @@
                                                 />
                                                 <span>View Details</span>
                                             </DropdownMenuItem>
-
-                                            <DropdownMenuSeparator
-                                                class="bg-zinc-100 my-1"
-                                            />
 
                                             <DropdownMenuSeparator
                                                 class="bg-zinc-100 my-1"
@@ -754,7 +721,7 @@
             :member="selectedQrMember"
             :qr-data="memberStore.qrData"
             :is-loading="memberStore.qrLoading"
-            :is-emailing="isEmailingQr"
+            :is-emailing="memberStore.sendingQrEmail"
             @print="printQrBadge"
             @email="handleSendQrEmail"
             @regenerate="handleRegenerateQr"
