@@ -20,14 +20,14 @@
             >
                 <!-- Membership Number -->
                 <span
-                    class="absolute left-4 sm:left-6 top-4 sm:top-5 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
+                    class="absolute left-3.5 sm:left-6 top-3.5 sm:top-5 inline-flex items-center px-2 py-1 rounded-md bg-white/90 border border-[#D9DEDF] font-mono text-[10px] font-medium text-[#697078] tabular-nums"
                 >
                     {{ member.membership_no }}
                 </span>
 
                 <!-- Centered Overlapping Portrait -->
                 <div
-                    class="absolute left-1/2 top-5 sm:top-8 -translate-x-1/2 w-[112px] h-[112px] sm:w-[184px] sm:h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
+                    class="absolute left-1/2 top-6 sm:top-8 -translate-x-1/2 w-[96px] h-[96px] sm:w-[184px] sm:h-[184px] rounded-xl bg-[#EAE8E5] border border-white overflow-hidden shadow-sm"
                 >
                     <img
                         v-if="member.photo_url && !imageFailed"
@@ -51,6 +51,7 @@
 
             <!-- Profile Content -->
             <div
+                ref="scrollContainerRef"
                 class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 pt-6 sm:pt-[52px] pb-6 sm:pb-7"
             >
                 <!-- Member Identity -->
@@ -290,7 +291,9 @@
                             <span
                                 class="text-[13px] text-[#252A2D] tabular-nums"
                             >
-                                {{ member.emergency_contact_number }}
+                                <span class="group-hover:underline">{{
+                                    member.emergency_contact_number
+                                }}</span>
 
                                 <span class="text-[#697078]">
                                     · Emergency
@@ -385,6 +388,7 @@ const emit = defineEmits(["update:open", "edit", "open-qr", "renew"]);
 // Local UI State
 const imageFailed = ref(false);
 const copiedId = ref(false);
+const scrollContainerRef = ref(null);
 
 // Clipboard feedback timer
 let copiedTimeout = null;
@@ -526,11 +530,14 @@ watch(
     },
 );
 
-// Reset Clipboard Feedback When Member Changes
+// Reset Clipboard Feedback & Scroll Position When Member Changes
 watch(
     () => props.member?.id,
     () => {
         resetCopiedFeedback();
+        if (scrollContainerRef.value) {
+            scrollContainerRef.value.scrollTop = 0;
+        }
     },
 );
 
