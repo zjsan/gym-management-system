@@ -1098,9 +1098,10 @@ const submitForm = async () => {
             (wasEditing
                 ? "Member updated successfully!"
                 : "Member added successfully!");
+        const targetPage = wasEditing ? currentPage.value : 1; //reload page 1 after creating a new member
 
         resetForm();
-        await loadPage(currentPage.value, searchQuery.value.trim() || "", {
+        await loadPage(targetPage, searchQuery.value.trim() || "", {
             preserveBanner: true,
         });
         setBanner(
