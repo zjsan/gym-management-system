@@ -1010,6 +1010,7 @@ const initialState = {
     date_of_birth: "",
     gender: "",
     photo: null,
+    photo_url: "",
 };
 
 const memberForm = ref({ ...initialState });
@@ -1042,6 +1043,7 @@ const editMember = (member) => {
         date_of_birth: rawBirthDate,
         gender: member.gender,
         photo: null,
+        photo_url: member.photo_url || "",
     };
 };
 
