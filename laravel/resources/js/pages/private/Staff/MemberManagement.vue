@@ -769,9 +769,10 @@ import { useAuthStore } from "@/stores/auth";
 import debounce from "lodash.debounce";
 import { usePagination } from "@/composables/usePagination";
 import MemberFormModal from "../Components/MemberFormModal.vue";
-import { useRouter, useRoute } from "vue-router";
+import { useRoute } from "vue-router";
 import { Input } from "@/components/ui/input";
 import QrBadge from "../Components/QrBadge.vue";
+import StatusBanner from "../Components/StatusBanner.vue";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -792,7 +793,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
     Search,
     X,
@@ -813,33 +813,46 @@ import {
     ShieldAlert,
 } from "lucide-vue-next";
 
-// Navigation
+// Navigation & stores
 const route = useRoute();
-const router = useRouter();
-
-// Store & local states
 const memberStore = useMemberStore();
 const authStore = useAuthStore();
 const isAdmin = computed(() => authStore.isAdmin);
 
+// Unified StatusBanner state
+const banner = ref({
+    variant: "error", // "error" | "success" | "warning" | "info"
+    title: "",
+    message: "",
+    triggerKey: 0,
+});
+
+const setBanner = (variant, title, message) => {
+    banner.value = {
+        variant,
+        title,
+        message,
+        triggerKey: banner.value.triggerKey + 1,
+    };
+};
+
+const clearBanner = () => {
+    banner.value.message = "";
+};
+
+// Component & modal states
 const isEditing = ref(false);
 const currentMemberId = ref(null);
 const searchQuery = ref("");
 const isMemberModalOpen = ref(false);
-
-const adjustDaysError = ref("");
 const adjustingMemberId = ref(null);
 
 // QR Badge Modal States
 const showQrModal = ref(false);
 const selectedQrMember = ref(null);
 
-// Component-level feedback states
-const successMessage = ref("");
-const errorMessage = ref("");
+// Form/modal feedback state
 const modalErrorMessage = ref("");
-
-const isEmailingQr = ref(false);
 
 const hasStoreErrors = computed(() => {
     const errs = memberStore.errors;
@@ -850,13 +863,13 @@ const hasStoreErrors = computed(() => {
 
 // Status filtering function
 const onFilterChange = async () => {
-    errorMessage.value = "";
+    clearBanner();
     searchQuery.value = "";
     await memberStore.setStatusFilter(memberStore.statusFilter);
 };
 
 const handleResetFilters = async () => {
-    errorMessage.value = "";
+    clearBanner();
     searchQuery.value = "";
     await memberStore.resetFilters();
 };
@@ -878,7 +891,7 @@ const handleDetailRenew = async (memberId) => {
 // Search and Pagination Logic
 // ---------------------------------------------------
 const loadPage = async (pageNumber, searchKeyword = searchQuery.value) => {
-    errorMessage.value = "";
+    clearBanner();
     const res = await memberStore.fetchMembers(
         pageNumber,
         memberStore.itemsPerPage,
@@ -886,7 +899,11 @@ const loadPage = async (pageNumber, searchKeyword = searchQuery.value) => {
     );
 
     if (res && !res.success && !res.aborted) {
-        errorMessage.value = res.message || "Failed to load registry.";
+        setBanner(
+            "error",
+            "Load Failed",
+            res.message || "Failed to load registry.",
+        );
     }
 };
 
@@ -978,7 +995,7 @@ const handleDetailOpenQr = async (member) => {
 };
 
 // ---------------------------------------------------
-// Mobile Number Validation
+// Mobile & Email Validation
 // ---------------------------------------------------
 const phMobileRegex = /^(?:\+63|63|0)?9\d{9}$/;
 
@@ -994,7 +1011,6 @@ const isContactInfoValid = computed(() => {
     return isContactNumberValid.value && isEmergencyContactValid.value;
 });
 
-// Email format validation
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 const isEmailInvalid = computed(() => {
@@ -1065,7 +1081,7 @@ const handleFileUpload = (event) => {
 const submitForm = async () => {
     if (memberStore.loading) return false;
 
-    errorMessage.value = "";
+    clearBanner();
     modalErrorMessage.value = "";
 
     if (!isContactInfoValid.value) {
@@ -1094,15 +1110,23 @@ const submitForm = async () => {
     const wasEditing = isEditing.value;
     const targetId = currentMemberId.value;
 
+    if (wasEditing) {
+        data.append("_method", "PUT");
+    }
+
     const result = wasEditing
-        ? await (data.append("_method", "PUT"),
-          memberStore.updateMember(targetId, data))
+        ? await memberStore.updateMember(targetId, data)
         : await memberStore.addMember(data);
 
     if (result && result.success) {
-        successMessage.value = wasEditing
-            ? result.message || "Member updated successfully!"
-            : result.message || "Member added successfully!";
+        setBanner(
+            "success",
+            wasEditing ? "Member Updated" : "Member Added",
+            result.message ||
+                (wasEditing
+                    ? "Member updated successfully!"
+                    : "Member added successfully!"),
+        );
         resetForm();
         await loadPage(currentPage.value);
         return true;
@@ -1119,30 +1143,39 @@ const submitForm = async () => {
 // Member Additional Operations
 // ---------------------------------------------------
 const handleRenew = async (id) => {
-    if (confirm("Confirm membership extension by 30 days?")) {
-        errorMessage.value = "";
-        const res = await memberStore.renewMember(id);
-        if (res.success) {
-            successMessage.value =
-                res.message || "Membership renewed successfully!";
-        } else {
-            errorMessage.value = res.message || "Renewal failed.";
-        }
+    if (!confirm("Confirm membership extension by 30 days?")) return;
+
+    clearBanner();
+    const res = await memberStore.renewMember(id);
+    if (res.success) {
+        setBanner(
+            "success",
+            "Membership Renewed",
+            res.message || "Membership renewed successfully!",
+        );
+    } else {
+        setBanner("error", "Renewal Failed", res.message || "Renewal failed.");
     }
 };
 
 const handleDayAdjustment = async (id, days, member = null) => {
-    adjustDaysError.value = "";
-    successMessage.value = "";
+    clearBanner();
 
     if (!isAdmin.value) {
-        adjustDaysError.value =
-            "Unauthorized. Admin access is required to adjust membership days.";
+        setBanner(
+            "error",
+            "Access Restricted",
+            "Unauthorized. Admin access is required to adjust membership days.",
+        );
         return;
     }
 
     if (member && !isMemberActiveForAdjustment(member)) {
-        adjustDaysError.value = getAdjustmentLockReason(member);
+        setBanner(
+            "error",
+            "Adjustment Locked",
+            getAdjustmentLockReason(member),
+        );
         return;
     }
 
@@ -1150,12 +1183,24 @@ const handleDayAdjustment = async (id, days, member = null) => {
     try {
         const res = await memberStore.adjustMemberDays(id, days);
         if (!res.success) {
-            adjustDaysError.value =
-                res.message || "Unable to adjust membership days.";
+            const title =
+                res.status === 403
+                    ? "Access Restricted"
+                    : res.status === 422
+                      ? "Adjustment Locked"
+                      : "Update Failed";
+            setBanner(
+                "error",
+                title,
+                res.message || "Unable to adjust membership days.",
+            );
             return;
         }
-        successMessage.value =
-            res.message || `Membership period adjusted by ${days} day(s).`;
+        setBanner(
+            "success",
+            "Membership Updated",
+            res.message || `Membership period adjusted by ${days} day(s).`,
+        );
     } finally {
         adjustingMemberId.value = null;
     }
@@ -1220,14 +1265,23 @@ const handleRegenerateQr = async () => {
     );
     if (!confirmed) return;
 
+    clearBanner();
     const res = await memberStore.regenerateMemberQrToken(
         selectedQrMember.value.id,
     );
     if (res.success) {
         selectedQrMember.value = res.data || selectedQrMember.value;
-        successMessage.value = res.message || "QR token regenerated.";
+        setBanner(
+            "success",
+            "QR Code Regenerated",
+            res.message || "QR token regenerated.",
+        );
     } else {
-        errorMessage.value = res.message || "Failed to regenerate QR token.";
+        setBanner(
+            "error",
+            "Regeneration Failed",
+            res.message || "Failed to regenerate QR token.",
+        );
     }
 };
 
@@ -1237,6 +1291,15 @@ const printQrBadge = () => {
     if (!badgeElement) return;
 
     const printWindow = window.open("", "_blank", "width=600,height=600");
+    if (!printWindow) {
+        setBanner(
+            "warning",
+            "Popup Blocked",
+            "Allow pop-ups in your browser to print the QR badge.",
+        );
+        return;
+    }
+
     printWindow.document.write(`
         <html>
             <head>
@@ -1265,15 +1328,21 @@ const printQrBadge = () => {
 const handleSendQrEmail = async () => {
     if (!selectedQrMember.value) return;
 
-    isEmailingQr.value = true;
+    clearBanner();
     const res = await memberStore.sendQrCodeEmail(selectedQrMember.value.id);
-    isEmailingQr.value = false;
 
     if (res.success) {
-        successMessage.value =
-            res.message || "QR Code email has been queued for sending.";
+        setBanner(
+            "success",
+            "QR Email Queued",
+            res.message || "QR Code email has been queued for sending.",
+        );
     } else {
-        errorMessage.value = res.message || "Failed to queue QR Code email.";
+        setBanner(
+            "error",
+            "Email Failed",
+            res.message || "Failed to queue QR Code email.",
+        );
     }
 };
 
