@@ -455,7 +455,7 @@
 
                                         <button
                                             type="button"
-                                            v-if="isStaff"
+                                            v-if="authStore.isStaff"
                                             @click="openDetailModal(member)"
                                             title="View member details"
                                             class="inline-flex items-center justify-center gap-1.5 h-full px-2.5 text-[11px] font-semibold text-[#0F1115] hover:bg-zinc-50 rounded-r-md transition-colors cursor-pointer"
