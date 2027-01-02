@@ -857,8 +857,15 @@ const handleDetailRenew = async (memberId) => {
 // ---------------------------------------------------
 // Search and Pagination Logic
 // ---------------------------------------------------
-const loadPage = async (pageNumber, searchKeyword = searchQuery.value) => {
-    clearBanner();
+const loadPage = async (
+    pageNumber,
+    searchKeyword = searchQuery.value,
+    { preserveBanner = false } = {},
+) => {
+    if (!preserveBanner) {
+        clearBanner();
+    }
+
     const res = await memberStore.fetchMembers(
         pageNumber,
         memberStore.itemsPerPage,
@@ -1086,16 +1093,21 @@ const submitForm = async () => {
         : await memberStore.addMember(data);
 
     if (result && result.success) {
+        const successText =
+            result.message ||
+            (wasEditing
+                ? "Member updated successfully!"
+                : "Member added successfully!");
+
+        resetForm();
+        await loadPage(currentPage.value, searchQuery.value.trim() || "", {
+            preserveBanner: true,
+        });
         setBanner(
             "success",
             wasEditing ? "Member Updated" : "Member Added",
-            result.message ||
-                (wasEditing
-                    ? "Member updated successfully!"
-                    : "Member added successfully!"),
+            successText,
         );
-        resetForm();
-        await loadPage(currentPage.value);
         return true;
     }
 
