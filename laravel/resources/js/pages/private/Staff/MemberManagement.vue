@@ -702,7 +702,6 @@
             @edit="handleDetailEdit"
             @open-qr="handleDetailOpenQr"
         />
-
         <!-- Register / Edit Member Shadcn Dialog Modal -->
         <MemberFormModal
             v-model:open="isMemberModalOpen"
@@ -712,6 +711,7 @@
             :errors="memberStore.errors"
             :form-error="modalErrorMessage"
             @file-change="handleModalFileChange"
+            @remove-photo="handleModalRemovePhoto"
             @submit="handleModalSubmit"
         />
 
@@ -956,6 +956,11 @@ const handleModalSubmit = async (formPayload) => {
     if (submitted && !hasStoreErrors.value) {
         isMemberModalOpen.value = false;
     }
+};
+
+const handleModalRemovePhoto = () => {
+    memberForm.value.photo = null;
+    memberForm.value.photo_url = "";
 };
 
 const handleDetailEdit = (member) => {
