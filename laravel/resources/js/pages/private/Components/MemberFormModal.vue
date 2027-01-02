@@ -39,6 +39,7 @@
 
             <!-- Scrollable Form Body -->
             <form
+                ref="formScrollRef"
                 id="member-form-modal-form"
                 @submit.prevent="handleSubmit"
                 class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-6"
@@ -453,7 +454,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onBeforeUnmount } from "vue";
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from "vue";
 import {
     Dialog,
     DialogContent,
@@ -515,6 +516,7 @@ const createEmptyForm = () => ({
 const localForm = reactive(createEmptyForm());
 const objectPreviewUrl = ref("");
 const photoInputRef = ref(null);
+const formScrollRef = ref(null);
 
 const revokeObjectPreview = () => {
     if (objectPreviewUrl.value) {
@@ -533,7 +535,14 @@ const syncFormFromProps = () => {
     revokeObjectPreview();
     clearFileInput();
     const empty = createEmptyForm();
-    Object.assign(localForm, empty, props.initialData || {});
+    const incoming = props.initialData || {};
+    Object.keys(empty).forEach((key) => {
+        const val = incoming[key];
+        localForm[key] = val === null || val === undefined ? empty[key] : val;
+    });
+    if (formScrollRef.value) {
+        formScrollRef.value.scrollTop = 0;
+    }
 };
 
 watch(
@@ -568,6 +577,13 @@ const summaryError = computed(() => {
         return props.errors.message;
     }
     return "";
+});
+
+watch(summaryError, async (newError) => {
+    if (newError && formScrollRef.value) {
+        await nextTick();
+        formScrollRef.value.scrollTop = 0;
+    }
 });
 
 const previewSrc = computed(
