@@ -14,6 +14,7 @@ export const useMemberStore = defineStore("memberStore", {
     state: () => ({
         members: [],
         loading: false,
+        sendingQrEmail: false,
         errors: null, // { message: string, fields: Record<string, string[]> } | null
         currentPage: 1,
         itemsPerPage: 10,
@@ -307,7 +308,7 @@ export const useMemberStore = defineStore("memberStore", {
         },
 
         async sendQrCodeEmail(id) {
-            this.loading = true;
+            this.sendingQrEmail = true;
             this.errors = null;
             try {
                 const response = await api.post(`/members/${id}/send-qr-email`);
@@ -326,7 +327,7 @@ export const useMemberStore = defineStore("memberStore", {
                     status: err?.response?.status ?? null,
                 };
             } finally {
-                this.loading = false;
+                this.sendingQrEmail = false;
             }
         },
 
